@@ -1,0 +1,4 @@
+(executable
+ (public_name cs3110Project)
+ (name main)
+ (libraries cs3110Project))
