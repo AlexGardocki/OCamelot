@@ -1,59 +1,52 @@
+type point = int * int
+type name = string
+
 type t = {
-  blocks : (int * int) list;
-  enemies : (int * int) list;
+  (* allows blocks of different shapes *)
+  blocks : (point * name) list;
+  enemies : (point * name) list;
 }
 
-let get_blocks storage = storage.blocks
-let get_enemies storage = storage.enemies
 let empty = { blocks = []; enemies = [] }
+let get_blocks storage = storage.blocks
+let get_blocks_pos storage = List.map fst storage.blocks
+let get_enemies storage = storage.enemies
+let get_enemies_pos storage = List.map fst storage.enemies
 
-let get_column (storage : t) (c : int) =
-  let acc =
-    List.fold_left
-      (fun acc x -> if fst x = c then x :: acc else acc)
-      [] storage.blocks
-  in
-  List.fold_left
-    (fun acc x -> if fst x = c then x :: acc else acc)
-    acc storage.enemies
+(** [get_blocks_enemies_pos storage] is a list of positions of both blocks and
+    enemies in [storage]. *)
+let get_blocks_enemies_pos storage =
+  get_blocks_pos storage @ get_enemies_pos storage
 
-let get_row (storage : t) (r : int) =
-  let acc =
-    List.fold_left
-      (fun acc x -> if snd x = r then x :: acc else acc)
-      [] storage.blocks
-  in
-  List.fold_left
-    (fun acc x -> if snd x = r then x :: acc else acc)
-    acc storage.enemies
+(** [get_helper f storage x] is a list of positions in [storage] satisfying
+    [f pos = x]. *)
+let get_helper f storage x =
+  List.filter (fun pos -> f pos = x) (get_blocks_enemies_pos storage)
 
-let is_collision storage coord =
-  let acc =
-    List.fold_left
-      (fun acc x -> if x = coord then x :: acc else acc)
-      [] storage.blocks
-  in
-  let acc2 =
-    List.fold_left
-      (fun acc x -> if x = coord then x :: acc else acc)
-      acc storage.enemies
-  in
-  if acc2 = [] then true else false
+let get_column = get_helper fst
+let get_row = get_helper snd
 
-let add_block storage coords =
-  { storage with blocks = coords :: storage.blocks }
+let is_collision storage p =
+  List.filter (( = ) p) (get_blocks_enemies_pos storage) <> []
 
-let add_enemy storage coords =
-  { storage with enemies = coords :: storage.enemies }
+let add_block storage pos_name =
+  { storage with blocks = pos_name :: storage.blocks }
 
-let rec list_to_string lst =
-  match lst with
-  | [] -> ""
-  | (x, y) :: t ->
-      "(" ^ string_of_int x ^ "," ^ string_of_int y ^ "); " ^ list_to_string t
+let add_enemy storage pos_name =
+  { storage with enemies = pos_name :: storage.enemies }
 
 let to_string storage =
-  "Blocks: "
+  let list_to_string lst =
+    List.fold_left
+      (fun acc a ->
+        "pos: ("
+        ^ (a |> fst |> fst |> string_of_int)
+        ^ ","
+        ^ (a |> fst |> snd |> string_of_int)
+        ^ "); name: " ^ snd a)
+      "" lst
+  in
+  "Blocks: \n"
   ^ list_to_string storage.blocks
-  ^ "\nEnemies: "
+  ^ "\nEnemies: \n"
   ^ list_to_string storage.enemies
