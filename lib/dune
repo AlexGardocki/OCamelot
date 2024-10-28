@@ -1,2 +1,3 @@
 (library
- (name cs3110Project))
+ (name cs3110Project)
+ (libraries ANSITerminal))
