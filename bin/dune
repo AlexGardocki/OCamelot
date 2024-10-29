@@ -1,4 +1,4 @@
 (executable
  (public_name cs3110Project)
  (name main)
- (libraries cs3110Project))
+ (libraries cs3110Project lwt lwt.unix))
