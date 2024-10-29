@@ -1,7 +1,7 @@
-type point
+type point = int * int
 (** stores the xpos and ypos of a point. *)
 
-type name
+type name = string
 (** stores the name of object. *)
 
 type t

@@ -1,3 +1,4 @@
 (library
  (name cs3110Project)
- (libraries ANSITerminal))
+ (libraries ANSITerminal)
+ (modules display level))
