@@ -1,0 +1,32 @@
+---
+# Members of your group.
+group:
+  - name: Alex Gardocki
+    netid: rag325
+  - name: Alex Shi
+    netid: ahs285
+  - name: Gabriel Leung
+    netid: gl527
+  - name: Tyler Yang
+    netid: tey6
+  - name: Dylan Ong
+    netid: dco35
+# Your PM.
+pm:
+  name: Rowan Hennessy
+  netid: rah379
+# Set to false if you don't want your gallery entry to be public.
+publish: true
+# Pithy title
+title: "OCamelot"
+# OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
+git-repo: "https://github.coecis.cornell.edu/ahs285/cs3110final.git"
+# Replace the URL with your own demo video.
+demo-video-url: "https://www.youtube.com/watch?v=eSBybJGZoCU"
+# Write a short, attention-grabbing description of your project.
+desc: >
+  Our project is a platformer game. It takes in real-time player input as the
+  player attempts to avoid computer-controlled enemies. It currently supports
+  a terminal-based display and a frame counter, as well as a simple, mostly
+  empty default level. Physics, enemy interactions, additional levels, and
+  more, coming soon!

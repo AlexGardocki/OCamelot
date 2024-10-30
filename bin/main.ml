@@ -3,7 +3,7 @@ open Cs3110Project.Level
 open Cs3110Project.Display
 open Lwt.Syntax
 
-(* Add some blocks to the level for testing *)
+(** [storage] is a default level for testing *)
 let storage =
   Cs3110Project.Level.add_block
     (Cs3110Project.Level.add_block
@@ -14,26 +14,28 @@ let storage =
        ((10, 6), "Block"))
     ((5, 5), "Block")
 
-(* Initialize player position *)
+(** [player_pos] is the location of the player's current position *)
 let player_pos = ref { x = 1; y = 1 }
 let grid_width = 40
 let grid_height = 10
 
-(* Set up terminal to read individual key presses *)
+(* Adapted from https://stackoverflow.com/questions/13410159/how-to-read-one-character-at-a-time-from-user-input-at-each-keystroke-without/13410456#13410456 *)
+(** [original_termio] is the original settings for terminal I/O *)
 let original_termio = Unix.tcgetattr Unix.stdin
-
+(* Change I/O settings to get individual keystrokes *)
 let () =
   let new_termio =
     { original_termio with Unix.c_icanon = false; c_echo = false }
   in
   Unix.tcsetattr Unix.stdin Unix.TCSANOW new_termio
 
-(* Function to restore terminal settings *)
+(** [restore_terminal ()] restores terminal settings to their original settings *)
 let restore_terminal () = Unix.tcsetattr Unix.stdin Unix.TCSANOW original_termio
 
 (* TODO: Delete this after MS2 demo *)
 let frames = ref 0
 
+(** [game_loop] is the main game loop that occurs every frame *)
 let rec game_loop () =
   (* Waiting to draw next frame *)
   let frame_pause = Lwt_unix.sleep 0.04 in
