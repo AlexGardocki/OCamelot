@@ -1,4 +1,6 @@
 (library
  (name cs3110Project)
  (libraries ANSITerminal)
- (modules display level))
+ (modules display level)
+ (instrumentation
+  (backend bisect_ppx)))

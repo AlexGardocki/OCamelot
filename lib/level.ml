@@ -39,14 +39,14 @@ let to_string storage =
   let list_to_string lst =
     List.fold_left
       (fun acc a ->
-        "pos: ("
+        acc ^ "\npos: ("
         ^ (a |> fst |> fst |> string_of_int)
         ^ ","
         ^ (a |> fst |> snd |> string_of_int)
         ^ "); name: " ^ snd a)
       "" lst
   in
-  "Blocks: \n"
+  "Blocks:"
   ^ list_to_string storage.blocks
-  ^ "\nEnemies: \n"
+  ^ "\nEnemies:"
   ^ list_to_string storage.enemies
