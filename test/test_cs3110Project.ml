@@ -1,5 +1,8 @@
 open OUnit2
 open Cs3110Project.Level
+open Cs3110Project.Level_gen
+
+(* ===== LIST TESTS ===== *)
 
 (** [make_test expected actual name printer] is a test that checks equality
     between [expected] and [actual].*)
@@ -84,10 +87,15 @@ let t_rc =
           [ (0, 0); (0, 2); (0, 4); (0, 6); (0, 0); (2, 0); (4, 0); (6, 0) ]))
     (add_name [ (0, 0); (0, 3); (0, 6); (0, 0); (3, 0); (6, 0) ])
 
+(* ===== END OF LIST TESTS ===== *)
+(* ===== LEVEL_GEN TESTS ===== *)
+let level_gen_test expected path =
+  make_test expected (level_gen path) "level_gen" to_string
+
 let tests =
   "test suite"
-  >::: (* blocks & enemies list of [empty] are both [[]] *)
-  get_test [] []
+  >::: (* LIST TESTS *)
+  [] (* blocks & enemies list of [empty] are both [[]] *) @ get_test [] []
   (* block list of an object with a single block is that block, and enemy list
      of an object with a single enemy is that enemy. block_pos list of an object
      with a single block is the position of that block, and enemy_pos list of an
@@ -110,5 +118,16 @@ let tests =
         "Blocks:\npos: (0,0); name: obj_a\nEnemies:\npos: (1,5); name: obj_b"
         (add_enemy (add_block empty obj_a) obj_b);
     ]
+  @ (* LEVEL_GEN TESTS *)
+  [
+    level_gen_test empty "../data/test/empty.csv";
+    level_gen_test
+      (add_enemy
+         (add_enemy
+            (add_block (add_block empty ((5, 0), "")) ((0, 24), ""))
+            ((10, 0), ""))
+         ((2, 7), ""))
+      "../data/test/2b2e.csv";
+  ]
 
 let _ = run_test_tt_main tests

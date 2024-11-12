@@ -1,27 +1,29 @@
 open ANSITerminal
 open Cs3110Project.Level
 open Cs3110Project.Display
+open Cs3110Project.Level_gen
 open Lwt.Syntax
 
 (** [storage] is a default level for testing *)
 let storage =
-  Cs3110Project.Level.add_block
-    (Cs3110Project.Level.add_block
-       (Cs3110Project.Level.add_block
-          (Cs3110Project.Level.add_block Cs3110Project.Level.empty
-             ((20, 8), "Block"))
-          ((15, 7), "Block"))
-       ((10, 6), "Block"))
-    ((5, 5), "Block")
+  (* Cs3110Project.Level.add_block (Cs3110Project.Level.add_block
+     (Cs3110Project.Level.add_block (Cs3110Project.Level.add_block
+     Cs3110Project.Level.empty ((20, 8), "Block")) ((15, 7), "Block")) ((10, 6),
+     "Block")) ((5, 5), "Block") *)
+  level_gen "data/empty_level.csv"
 
 (** [player_pos] is the location of the player's current position *)
 let player_pos = ref { x = 1; y = 1 }
+
 let grid_width = 40
 let grid_height = 10
 
-(* Adapted from https://stackoverflow.com/questions/13410159/how-to-read-one-character-at-a-time-from-user-input-at-each-keystroke-without/13410456#13410456 *)
+(* Adapted from
+   https://stackoverflow.com/questions/13410159/how-to-read-one-character-at-a-time-from-user-input-at-each-keystroke-without/13410456#13410456 *)
+
 (** [original_termio] is the original settings for terminal I/O *)
 let original_termio = Unix.tcgetattr Unix.stdin
+
 (* Change I/O settings to get individual keystrokes *)
 let () =
   let new_termio =
