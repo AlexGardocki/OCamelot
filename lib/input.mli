@@ -1,0 +1,11 @@
+type input =
+  | Jump
+  | Left
+  | Right
+  | Quit
+  | None
+      (** [input] is the type of a player's keyboard input. It may be [Jump],
+          [Left], [Right], [Quit], or [None] if no input was given. *)
+
+val parse_input : char option -> input
+(** [parse_input key] is the input corresponding to the keystroke [key]. *)
