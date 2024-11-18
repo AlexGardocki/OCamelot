@@ -18,10 +18,10 @@ let max_y = 10
 (** [move pos dx dy lvl] changes the position of the player at [pos] in [lvl] by
     [dx] in the x direction and [dy] in the y direction if the new position is
     open. *)
-let move pos dx dy lvl =
+let move (pos : Point.t ref) dx dy lvl =
   match !pos with
   | { x; y } ->
-      if not (Level.is_collision lvl (x + dx, y + dy)) then
+      if not (Level.is_collision lvl { x = x + dx; y = y + dy }) then
         pos :=
           {
             x = x + dx |> max 0 |> min (max_x - 1);
@@ -30,12 +30,12 @@ let move pos dx dy lvl =
 
 let end_jump () = jump_diff := jump_height
 
-let update_player pos lvl input =
+let update_player (pos : Point.t ref) lvl input =
   match !pos with
   | { x; y } -> (
       (* [on_ground] is [true] if the player at [pos] in [lvl] has a block
          beneath them, otherwise [false]. *)
-      let on_ground = Level.is_collision lvl (x, y + 1) in
+      let on_ground = Level.is_collision lvl { x; y = y + 1 } in
       if !jump_diff < jump_height then (
         jump_diff := !jump_diff + 1;
         (* negative-y is the upwards direction *)

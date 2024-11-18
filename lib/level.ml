@@ -1,10 +1,9 @@
-type point = int * int
 type name = string
 
 type t = {
   (* allows blocks of different shapes *)
-  blocks : (point * name) list;
-  enemies : (point * name) list;
+  blocks : (Point.t * name) list;
+  enemies : (Point.t * name) list;
 }
 
 let empty = { blocks = []; enemies = [] }
@@ -18,13 +17,15 @@ let get_enemies_pos storage = List.map fst storage.enemies
 let get_blocks_enemies_pos storage =
   get_blocks_pos storage @ get_enemies_pos storage
 
-(** [get_helper f storage x] is a list of positions in [storage] satisfying
-    [f pos = x]. *)
-let get_helper f storage x =
-  List.filter (fun pos -> f pos = x) (get_blocks_enemies_pos storage)
+let get_column storage x =
+  List.filter
+    (fun (pos : Point.t) -> pos.x = x)
+    (get_blocks_enemies_pos storage)
 
-let get_column = get_helper fst
-let get_row = get_helper snd
+let get_row storage y =
+  List.filter
+    (fun (pos : Point.t) -> pos.y = y)
+    (get_blocks_enemies_pos storage)
 
 let is_collision storage p =
   List.filter (( = ) p) (get_blocks_enemies_pos storage) <> []
@@ -38,12 +39,9 @@ let add_enemy storage pos_name =
 let to_string storage =
   let list_to_string lst =
     List.fold_left
-      (fun acc a ->
-        acc ^ "\npos: ("
-        ^ (a |> fst |> fst |> string_of_int)
-        ^ ","
-        ^ (a |> fst |> snd |> string_of_int)
-        ^ "); name: " ^ snd a)
+      (fun acc (a : Point.t * name) ->
+        acc ^ "\npos: (" ^ string_of_int (fst a).x ^ ","
+        ^ string_of_int (fst a).y ^ "); name: " ^ snd a)
       "" lst
   in
   "Blocks:"

@@ -6,7 +6,7 @@ open Cs3110Project
 let storage = Level_gen.level_gen "data/test.csv"
 
 (** [player_pos] is the player's current position. *)
-let player_pos = ref { x = 1; y = 1 }
+let player_pos = ref ({ x = 1; y = 1 } : Point.t)
 
 let grid_width = 40
 let grid_height = 10

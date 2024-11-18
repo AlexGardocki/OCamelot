@@ -25,8 +25,9 @@ let level_gen path =
         (fun i c ->
           if String.trim c = "" then ()
           else
-            let tup =
-              ((i, j), String.sub c 1 (String.length c - 1) |> String.trim)
+            let tup : Point.t * name =
+              ( { x = i; y = j },
+                String.sub c 1 (String.length c - 1) |> String.trim )
             in
             if String.starts_with ~prefix:"B" c then acc := add_block !acc tup
             else if String.starts_with ~prefix:"E" c then
