@@ -28,6 +28,8 @@ let move pos dx dy lvl =
             y = y + dy |> max 0 |> min (max_y - 1);
           }
 
+let end_jump () = jump_diff := jump_height
+
 let update_player pos lvl input =
   match !pos with
   | { x; y } -> (
@@ -38,7 +40,7 @@ let update_player pos lvl input =
         jump_diff := !jump_diff + 1;
         (* negative-y is the upwards direction *)
         move pos 0 (-1) lvl)
-      else if on_ground then jump_diff := jump_height
+      else if on_ground then end_jump ()
       else move pos 0 1 lvl;
       match input with
       | Input.Jump ->

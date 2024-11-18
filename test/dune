@@ -2,4 +2,4 @@
  (name test_cs3110Project)
  (deps
   (glob_files_rec ../data/*))
- (libraries ounit2 cs3110Project))
+ (libraries ounit2 cs3110Project qcheck))

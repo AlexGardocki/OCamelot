@@ -1,13 +1,35 @@
 open OUnit2
 open Cs3110Project.Level
 open Cs3110Project.Level_gen
+open Cs3110Project.Display
+open Cs3110Project
 
-(* ===== LIST TESTS ===== *)
+(* ===== UTILITY FUNCTIONS ===== *)
+
+(** [lvl_of_lsts blocks enemies] is a level with blocks at the coordinates in
+    [blocks] and enemies at the coordinates in [enemies]. *)
+let lvl_of_lsts blocks enemies =
+  let add_name = List.map (fun a -> (a, "test")) in
+  List.fold_left add_enemy
+    (List.fold_left add_block empty (add_name blocks))
+    (add_name enemies)
 
 (** [make_test expected actual name printer] is a test that checks equality
     between [expected] and [actual].*)
 let make_test expected actual name printer =
   name ^ "_test" >:: fun _ -> assert_equal expected actual ~printer
+
+(** [pos_printer] is a printer for the type [Display.position]. *)
+let pos_printer = function
+  | { x; y } -> string_of_int x ^ "," ^ string_of_int y
+
+(** [floor_lvl] is a level that is empty except for a layer of blocks for the
+    floor at y = 9. *)
+let floor_lvl = Level_gen.level_gen "../data/empty_level.csv"
+
+(* ===== END OF UTILITY FUNCTIONS ===== *)
+
+(* ===== LIST TESTS ===== *)
 
 (** [blocks_to_list lst] is a string representation of [lst]. *)
 let blocks_to_list =
@@ -80,22 +102,72 @@ let obj_a = ((0, 0), "obj_a")
 let obj_b = ((1, 5), "obj_b")
 
 let t_rc =
-  let add_name = List.map (fun a -> (a, "test")) in
-  List.fold_left add_enemy
-    (List.fold_left add_block empty
-       (add_name
-          [ (0, 0); (0, 2); (0, 4); (0, 6); (0, 0); (2, 0); (4, 0); (6, 0) ]))
-    (add_name [ (0, 0); (0, 3); (0, 6); (0, 0); (3, 0); (6, 0) ])
+  lvl_of_lsts
+    [ (0, 0); (0, 2); (0, 4); (0, 6); (0, 0); (2, 0); (4, 0); (6, 0) ]
+    [ (0, 0); (0, 3); (0, 6); (0, 0); (3, 0); (6, 0) ]
 
 (* ===== END OF LIST TESTS ===== *)
+
 (* ===== LEVEL_GEN TESTS ===== *)
 let level_gen_test expected path =
   make_test expected (level_gen path) "level_gen" to_string
+(* ===== END OF LEVEL_GEN TESTS ===== *)
 
-let tests =
-  "test suite"
-  >::: (* LIST TESTS *)
-  [] (* blocks & enemies list of [empty] are both [[]] *) @ get_test [] []
+(* ===== PHYSICS TESTS ===== *)
+
+(** [physcics_lvl] is a test level used for physics tests. *)
+let physics_lvl =
+  lvl_of_lsts [ (0, 8); (1, 7); (1, 9); (2, 8); (3, 1); (3, 4) ] []
+
+(** [updated_pos pos lvl input] is the position of the player at [pos] in [lvl]
+    after updating the player with [input] as input.*)
+let updated_pos pos lvl input =
+  let output = ref pos in
+  Physics.update_player output physics_lvl Input.Left;
+  !output
+
+(** [stationary_test name pos input] tests that the player at [pos] is in the
+    same position after being updated with [input] as input. *)
+let stationary_test name pos input =
+  name >:: fun _ ->
+  assert_equal pos (updated_pos pos physics_lvl input) ~printer:pos_printer
+
+(** [stationary_tests] test that when a player is surrounded by blocks, they
+    cannot move in any direction. *)
+let stationary_tests =
+  let pos = { x = 1; y = 8 } in
+  [
+    stationary_test "move left while blocked" pos Input.Left;
+    stationary_test "move right while blocked" pos Input.Right;
+    stationary_test "jump while blocked" pos Input.Jump;
+    stationary_test "fall while blocked" pos Input.None;
+  ]
+
+(** [fall_test (x, y)] tests that a player starting at [(x, y)] in [empty_lvl]
+    will end at y = 8 after sufficient falling. *)
+let fall_test (x, y) =
+  Physics.end_jump ();
+  let pos = ref { x; y } in
+  for n = 0 to 10 do
+    Physics.update_player pos floor_lvl Input.None
+  done;
+  !pos.y = 8
+
+(** [fall_tests] test that in an empty level with only a floor of blocks, the
+    player always falls to ground level no matter their starting position. *)
+let fall_tests =
+  QCheck2.Test.make ~count:1000 ~name:"player falls to ground level"
+    ~print:QCheck.Print.(pair int int)
+    QCheck2.Gen.(pair (int_bound 8) (int_bound 8))
+    fall_test
+
+let phys_qcheck_tests = QCheck_runner.to_ounit2_test_list [ fall_tests ]
+
+(* ===== END OF PHYSICS TESTS ===== *)
+
+let list_tests =
+  (* blocks & enemies list of [empty] are both [[]] *)
+  get_test [] []
   (* block list of an object with a single block is that block, and enemy list
      of an object with a single enemy is that enemy. block_pos list of an object
      with a single block is the position of that block, and enemy_pos list of an
@@ -118,7 +190,8 @@ let tests =
         "Blocks:\npos: (0,0); name: obj_a\nEnemies:\npos: (1,5); name: obj_b"
         (add_enemy (add_block empty obj_a) obj_b);
     ]
-  @ (* LEVEL_GEN TESTS *)
+
+let level_gen_tests =
   [
     level_gen_test empty "../data/test/empty.csv";
     level_gen_test
@@ -130,4 +203,6 @@ let tests =
       "../data/test/2b2e.csv";
   ]
 
+let physics_tests = stationary_tests @ phys_qcheck_tests
+let tests = "test suite" >::: list_tests @ level_gen_tests @ physics_tests
 let _ = run_test_tt_main tests
