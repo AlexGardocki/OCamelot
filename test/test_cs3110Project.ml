@@ -6,15 +6,10 @@ open Cs3110Project
 
 (* ===== UTILITY FUNCTIONS ===== *)
 
-(** [point_of_pair (x, y)] is a point with x-coordinate [x] and y-coordinate
-    [y]. *)
-let point_of_pair = function
-  | x, y -> ({ x; y } : Point.t)
-
 (** [lvl_of_lsts blocks enemies] is a level with blocks at the coordinates in
     [blocks] and enemies at the coordinates in [enemies]. *)
 let lvl_of_lsts blocks enemies =
-  let add_entity f lvl a = f lvl (point_of_pair a, "test") in
+  let add_entity f lvl a = f lvl (Point.of_pair a, "test") in
   List.fold_left (add_entity add_enemy)
     (List.fold_left (add_entity add_block) empty blocks)
     enemies
