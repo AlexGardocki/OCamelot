@@ -3,6 +3,7 @@ open Cs3110Project.Level
 open Cs3110Project.Display
 open Cs3110Project.Level_gen
 open Lwt.Syntax
+open Cs3110Project
 
 (** [storage] is a default level for testing *)
 let storage =
@@ -10,9 +11,9 @@ let storage =
      (Cs3110Project.Level.add_block (Cs3110Project.Level.add_block
      Cs3110Project.Level.empty ((20, 8), "Block")) ((15, 7), "Block")) ((10, 6),
      "Block")) ((5, 5), "Block") *)
-  level_gen "data/empty_level.csv"
+  level_gen "data/test.csv"
 
-(** [player_pos] is the location of the player's current position *)
+(** [player_pos] is the player's current position. *)
 let player_pos = ref { x = 1; y = 1 }
 
 let grid_width = 40
@@ -40,10 +41,10 @@ let frames = ref 0
 (** [game_loop] is the main game loop that occurs every frame *)
 let rec game_loop () =
   (* Waiting to draw next frame *)
-  let frame_pause = Lwt_unix.sleep 0.04 in
+  let frame_pause = Lwt_unix.sleep 0.1 in
   (* Waiting for user input *)
   let input_pause =
-    let* () = Lwt_unix.sleep 0.05 in
+    let* () = Lwt_unix.sleep 0.1 in
     Lwt.return None
   in
   (* [key_stroke] is the user's input keystroke, if any *)
@@ -54,33 +55,17 @@ let rec game_loop () =
 
   let* () = frame_pause in
   draw_level storage !player_pos grid_width grid_height;
+  Printf.printf "X:%i,Y:%i\n" !player_pos.x !player_pos.y;
   print_endline (string_of_int !frames);
   frames := (1 + !frames) mod 20;
-  (* [input] is some character if there was input, otherwise none *)
+  (* [input] is some character if there was input, otherwise [None]. *)
   let* input = Lwt.pick [ input_pause; key_stroke ] in
-  match input with
-  | None -> game_loop ()
-  | Some key ->
-      let new_player_pos =
-        match key with
-        | 'q' ->
-            restore_terminal ();
-            exit 0
-        | 'w' -> { !player_pos with y = max 0 (!player_pos.y - 1) }
-        | 'a' -> { !player_pos with x = max 0 (!player_pos.x - 1) }
-        | 's' ->
-            { !player_pos with y = min (grid_height - 1) (!player_pos.y + 1) }
-        | 'd' ->
-            { !player_pos with x = min (grid_width - 1) (!player_pos.x + 1) }
-        | _ -> !player_pos
-      in
-      (* Check for collision *)
-      if
-        not
-          (Cs3110Project.Level.is_collision storage
-             (new_player_pos.x, new_player_pos.y))
-      then player_pos := new_player_pos;
-      game_loop ()
+  (match Input.parse_input input with
+  | Quit ->
+      restore_terminal ();
+      exit 0
+  | x -> Physics.update_player player_pos storage x);
+  game_loop ()
 
 let () =
   try Lwt_main.run (game_loop ()) with

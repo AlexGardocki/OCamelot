@@ -1,6 +1,6 @@
 (library
  (name cs3110Project)
  (libraries ANSITerminal csv)
- (modules display level level_gen)
+ (modules display level level_gen physics input)
  (instrumentation
   (backend bisect_ppx)))
