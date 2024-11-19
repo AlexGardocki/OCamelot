@@ -1,13 +1,13 @@
-open Level
 open ANSITerminal
 
-let draw_level_string storage (player_pos : Point.t) grid_width grid_height =
+let draw_level_string (storage : Level.t) (player_pos : Point.t) grid_width
+    grid_height =
   erase Screen;
   let level_string = ref "" in
   let size = 4 in
   (*Size of player*)
-  let window_width = 20 in
-  let window_height = 20 in
+  let window_width = storage.w in
+  let window_height = storage.h in
   let half_window_w = window_width / 2 in
   let half_window_h = window_height / 2 in
   let start_x = max 0 (player_pos.x - half_window_w) in

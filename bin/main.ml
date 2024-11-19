@@ -3,7 +3,7 @@ open Lwt.Syntax
 open Cs3110Project
 
 (** [storage] is a default level for testing *)
-let storage = Level_gen.level_gen "data/test.csv"
+let storage = Level.init "data/test.csv"
 
 (** [player_pos] is the player's current position. *)
 let player_pos = ref ({ x = 1; y = 1 } : Point.t)
