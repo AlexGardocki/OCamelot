@@ -1,5 +1,10 @@
 open ANSITerminal
 
+(**[draw_level_string storage player_pos grid_width grid_height] generates a string
+representation of game level centered on the players position. 'P' represents
+the player, '#' represents collision objects, and '.' represents empty spaces.
+Function displays the viewable aread defined by the level's window size, 
+([storage.w], [storage.h]) and the grid dimensions ([grid_width], [grid_height]) *)
 let draw_level_string (storage : Level.t) (player_pos : Point.t) grid_width
     grid_height =
   erase Screen;
