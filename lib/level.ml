@@ -7,9 +7,9 @@ type t = {
 
 let empty ?(w = 20) ?(h = 20) () = { blocks = []; enemies = []; w; h }
 let get_blocks t = t.blocks
-let get_blocks_pos t = List.map (fun (a : Block.t) -> a.pos) t.blocks
+let get_blocks_pos t = List.map (fun (a : Block.t) -> Block.pos a) t.blocks
 let get_enemies t = t.enemies
-let get_enemies_pos t = List.map (fun (a : Enemy.t) -> a.pos) t.enemies
+let get_enemies_pos t = List.map (fun (a : Enemy.t) -> Enemy.pos a) t.enemies
 
 (** [get_blocks_enemies_pos t] is a list of positions of both blocks and enemies
     in [t]. *)

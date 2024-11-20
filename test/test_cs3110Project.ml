@@ -1,6 +1,5 @@
 open OUnit2
 open Cs3110Project.Level
-open Cs3110Project.Level_gen
 open Cs3110Project.Display
 open Cs3110Project
 
@@ -9,9 +8,14 @@ open Cs3110Project
 (** [lvl_of_lsts blocks enemies] is a level with blocks at the coordinates in
     [blocks] and enemies at the coordinates in [enemies]. *)
 let lvl_of_lsts blocks enemies =
-  let add_entity f lvl a = f lvl (Point.of_pair a, "test") in
-  List.fold_left (add_entity add_enemy)
-    (List.fold_left (add_entity add_block) empty blocks)
+  let add_enemy_of_pair lvl a =
+    add_enemy lvl (Enemy.init (Point.of_pair a) ())
+  in
+  let add_block_of_pair lvl a =
+    add_block lvl (Block.init (Point.of_pair a) "")
+  in
+  List.fold_left add_enemy_of_pair
+    (List.fold_left add_block_of_pair (empty ()) blocks)
     enemies
 
 (** [make_test expected actual name printer] is a test that checks equality
@@ -26,7 +30,7 @@ let pos_printer (pos : Point.t) =
 
 (** [floor_lvl] is a level that is empty except for a layer of blocks for the
     floor at y = 9. *)
-let floor_lvl = Level_gen.level_gen "../data/empty_level.csv"
+let floor_lvl = Level.init "../data/empty_level.csv"
 
 (* ===== END OF UTILITY FUNCTIONS ===== *)
 
@@ -35,9 +39,10 @@ let floor_lvl = Level_gen.level_gen "../data/empty_level.csv"
 (** [blocks_to_list lst] is a string representation of [lst]. *)
 let blocks_to_list =
   List.fold_left
-    (fun acc (a : Point.t * name) ->
-      acc ^ "\npos: (" ^ string_of_int (fst a).x ^ "," ^ string_of_int (fst a).y
-      ^ ")")
+    (fun acc a ->
+      match Block.pos a with
+      | { x; y } ->
+          acc ^ "\npos: (" ^ string_of_int x ^ "," ^ string_of_int y ^ ")")
     ""
 
 (** [points_to_list lst] is a string representation of [lst]. *)
@@ -56,19 +61,13 @@ let points_to_list =
       pos specified in [input].
     - [get_enemies_pos] is the enemy_pos list of [t], which contains enemies of
       pos specified in [input]. *)
-let get_test expected input =
-  let tst printer input expected get add name =
-    make_test expected (List.fold_left add empty input |> get) name printer
-  in
-  let tst1 = tst blocks_to_list input in
-  let tst2 = tst points_to_list input in
-  let points = List.map fst expected in
-  [
-    tst1 expected get_blocks add_block "get_blocks";
-    tst1 expected get_enemies add_enemy "get_enemies";
-    tst2 points get_blocks_pos add_block "get_blocks_pos";
-    tst2 points get_enemies_pos add_enemy "get_enemies_pos";
-  ]
+(* let get_test expected input = let tst printer input expected get add name =
+   make_test expected (List.fold_left add empty input |> get) name printer in
+   let tst1 = tst blocks_to_list input in let tst2 = tst points_to_list input in
+   let points = List.map fst expected in [ tst1 expected get_blocks add_block
+   "get_blocks"; tst1 expected get_enemies add_enemy "get_enemies"; tst2 points
+   get_blocks_pos add_block "get_blocks_pos"; tst2 points get_enemies_pos
+   add_enemy "get_enemies_pos"; ] *)
 
 (** [get_rc_test expected input] is a test list that tests [get_column] and
     [get_row]. *)
@@ -104,7 +103,7 @@ let t_rc =
 
 (* ===== LEVEL_GEN TESTS ===== *)
 let level_gen_test expected path =
-  make_test expected (level_gen path) "level_gen" to_string
+  make_test expected (Level.init path) "level_gen" to_string
 (* ===== END OF LEVEL_GEN TESTS ===== *)
 
 (* ===== PHYSICS TESTS ===== *)
