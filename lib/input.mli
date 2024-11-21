@@ -8,4 +8,5 @@ type input =
           [Left], [Right], [Quit], or [None] if no input was given. *)
 
 val parse_input : char option -> input
-(** [parse_input key] is the input corresponding to the keystroke [key]. *)
+(** [parse_input key] is the input corresponding to the keystroke [key]. If it
+    is the same as the last input, it is [None] (to reduce duplicated input). *)

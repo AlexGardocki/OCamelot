@@ -35,7 +35,7 @@ let restore_terminal () = Unix.tcsetattr Unix.stdin Unix.TCSANOW original_termio
 let frames = ref 0
 
 (** [fps] is the number of frames per second. *)
-let fps = 10
+let fps = 20
 
 (** [frame_time] is the number of seconds between each frame. *)
 let frame_time = 1. /. float_of_int fps
