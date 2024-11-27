@@ -78,21 +78,27 @@ let rec game_loop () =
 
 (* ===== MENU SCREEN ===== *)
 
-(** [center num] prints [num] spaces in order to center text. *)
-let center num =
+(** [spaces num] prints [num] spaces. *)
+let spaces num =
   for x = 0 to num - 1 do
     print_char ' '
+  done
+
+(** [new_lines num] prints [num] new lines. *)
+let new_lines num =
+  for x = 0 to num - 1 do
+    print_newline ()
   done
 
 (** [print_item cursor num text] prints [text] as item number [num], and
     indicates if [cursor] is equal to [num] by highlighting item. *)
 let print_item cursor num text =
   let open ANSITerminal in
-  center ((grid_width * 2) - 5);
+  spaces ((grid_width * 2) - 5);
   if num = cursor then
     printf [] "%s%s\n\n"
-      (sprintf [ Blink; on_green; black ] "> ")
-      (sprintf [ Bold; on_green; black ] "%s" text)
+      (sprintf [ Blink; on_white; black ] "> ")
+      (sprintf [ Bold; on_white; black ] "%s" text)
   else
     printf [ Hidden ] "  %s\n\n"
       (sprintf [ Reset; Bold; on_black; white ] "%s" text)
@@ -111,31 +117,54 @@ let title =
     "####  ####  #  #  #    #  ####  ####  ####    #  ";
   ]
 
+(** [info] displays basic information about the game and how to play. *)
+let rec info () =
+  ANSITerminal.(erase Screen);
+  (* TODO: Read info from a text file*)
+  print_string
+    "Use W, A, S, and D to move around and navigate the menu. Press Q at any \
+     time to quit.\n\n";
+  new_lines ((grid_height * 4) - 4);
+  ANSITerminal.(
+    printf [ Blink; black; on_white ] "> %s"
+      (sprintf [ Reset; Bold; black; on_white ] "Back"));
+  print_newline ();
+  flush stdout;
+  let* key_stroke = Lwt_io.(read_char stdin) in
+  match key_stroke with
+  | '\n' | ' ' | 'b' | 'B' -> menu 2
+  | 'q' | 'Q' -> quit ()
+  | _ -> info ()
+
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
-let rec menu cursor =
+and menu cursor =
   let open ANSITerminal in
   erase Screen;
+  print_newline ();
   List.iter
     (fun line ->
-      center ((grid_width * 2) - 24);
-      printf [ Reset; blue; on_white ] "%s" line;
+      spaces ((grid_width * 2) - 24);
+      printf [ Reset; green; on_blue ] "%s" line;
       print_newline ())
     title;
   print_newline ();
   print_newline ();
   List.iteri (print_item cursor) menu_items;
+  new_lines ((grid_height * 2) - 12);
   flush stdout;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
   | '\n' | ' ' -> (
       match cursor with
       | 0 -> game_loop ()
+      | 2 -> info ()
       | 4 -> quit ()
       | _ -> menu cursor)
-  | 'q' -> quit ()
-  | 's' | 'd' -> menu ((cursor + 1) mod 5)
-  | 'w' | 'a' -> menu (if (cursor - 1) mod 5 < 0 then 4 else (cursor - 1) mod 5)
+  | 'q' | 'Q' -> quit ()
+  | 's' | 'S' | 'd' | 'D' -> menu ((cursor + 1) mod 5)
+  | 'w' | 'W' | 'a' | 'A' ->
+      menu (if (cursor - 1) mod 5 < 0 then 4 else (cursor - 1) mod 5)
   | _ -> menu cursor
 (* ===== END OF MENU SCREEN ===== *)
 
