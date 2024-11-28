@@ -91,7 +91,7 @@ let new_lines num =
   done
 
 (** [print_item cursor num text] prints [text] as item number [num], and
-    indicates if [cursor] is equal to [num] by highlighting item. *)
+    indicates if [cursor] is equal to [num] by highlighting the item. *)
 let print_item cursor num text =
   let open ANSITerminal in
   spaces ((grid_width * 2) - 5);
@@ -104,7 +104,7 @@ let print_item cursor num text =
       (sprintf [ Reset; Bold; on_black; white ] "%s" text)
 
 (** [menu_items] is the list of labels for the menu items. *)
-let menu_items = [ "Start"; "Levels"; "Info"; "Credits"; "Quit" ]
+let menu_items = [ "Start"; "Levels"; "Settings"; "Info"; "Credits"; "Quit" ]
 
 (** [title] is the stylized title of the game displayed in the main menu. Each
     element is a new line. *)
@@ -117,28 +117,9 @@ let title =
     "####  ####  #  #  #    #  ####  ####  ####    #  ";
   ]
 
-(** [info] displays basic information about the game and how to play. *)
-let rec info () =
-  ANSITerminal.(erase Screen);
-  (* TODO: Read info from a text file*)
-  print_string
-    "Use W, A, S, and D to move around and navigate the menu. Press Q at any \
-     time to quit.\n\n";
-  new_lines ((grid_height * 4) - 4);
-  ANSITerminal.(
-    printf [ Blink; black; on_white ] "> %s"
-      (sprintf [ Reset; Bold; black; on_white ] "Back"));
-  print_newline ();
-  flush stdout;
-  let* key_stroke = Lwt_io.(read_char stdin) in
-  match key_stroke with
-  | '\n' | ' ' | 'b' | 'B' -> menu 2
-  | 'q' | 'Q' -> quit ()
-  | _ -> info ()
-
-(** [menu cursor] displays the main menu with the cursor pointing towards item
-    number [cursor]. *)
-and menu cursor =
+(** [print_menu cursor] prints the menu screen with item number [cursor]
+    selected. *)
+let print_menu cursor =
   let open ANSITerminal in
   erase Screen;
   print_newline ();
@@ -148,23 +129,120 @@ and menu cursor =
       printf [ Reset; green; on_blue ] "%s" line;
       print_newline ())
     title;
-  print_newline ();
-  print_newline ();
+  new_lines 2;
   List.iteri (print_item cursor) menu_items;
-  new_lines ((grid_height * 2) - 12);
+  new_lines ((grid_height * 2) - 14);
+  spaces ((grid_width * 2) - 29);
+  printf [ Reset; white ]
+    "Use `WASD` to navigate the menu. Press `Enter` to select.";
+  print_newline ();
+  flush stdout
+
+let settings_items = [ "Block Size"; "Back" ]
+
+(** [print_settings cursor] prints the settings screen with item number [cursor]
+    selected. *)
+let print_settings cursor =
+  let open ANSITerminal in
+  erase Screen;
+  spaces ((grid_width * 2) - 4);
+  print_string [ Reset; Bold; blue; on_white ] " SETTINGS ";
+  new_lines 3;
+  List.iteri (print_item cursor) settings_items;
+  new_lines ((grid_height * 2) - 14);
+  spaces ((grid_width * 2) - 29);
+  printf [ Reset; white ]
+    "Use `WASD` to navigate the menu. Press `Enter` to select.";
+  print_newline ();
+  flush stdout
+
+(** [info] displays basic information about the game and how to play. *)
+let rec info () =
+  let open ANSITerminal in
+  erase Screen;
+  (* TODO: Read info from a text file*)
+  print_string [ Reset; Bold; blue; on_white ] " INFO ";
+  new_lines 2;
+  print_string [ Reset ]
+    "Use `WASD` to move around and navigate the menu. Press `Enter` to select. \
+     Press `Q` at any time to quit.\n\n";
+  new_lines ((grid_height * 4) - 6);
+  printf [ Blink; black; on_white ] "> %s"
+    (sprintf [ Reset; Bold; black; on_white ] "Back");
+  print_newline ();
   flush stdout;
+  let* key_stroke = Lwt_io.(read_char stdin) in
+  match key_stroke with
+  | '\n' | ' ' | 'b' | 'B' -> menu 3
+  | 'q' | 'Q' -> quit ()
+  | _ -> info ()
+
+(** [credits ()] displays the credits screen. *)
+and credits () =
+  let open ANSITerminal in
+  erase Screen;
+  (* TODO: Read info from a text file *)
+  print_string [ Reset; Bold; blue; on_white ] " CREDITS ";
+  new_lines 2;
+  print_string [ Reset ]
+    "Many thanks to all of the CS3110 course staff, Prof. Clarkson, and Prof. \
+     Mohan!\n\n\
+     Authors:\n\
+    \  - Alex Gardocki (rag325)\n\
+    \  - Alex Shi (ahs285)\n\
+    \  - Gabriel Leung (gl527)\n\
+    \  - Tyler Yang (tey6)\n\
+    \  - Dylan Ong (dco35)\n\n\
+     Project Manager:\n\
+    \  - Rowan Hennessy (rah379)\n\n";
+  new_lines ((grid_height * 4) - 16);
+  printf [ Blink; black; on_white ] "> %s"
+    (sprintf [ Reset; Bold; black; on_white ] "Back");
+  print_newline ();
+  flush stdout;
+  let* key_stroke = Lwt_io.(read_char stdin) in
+  match key_stroke with
+  | '\n' | ' ' | 'b' -> menu 4
+  | 'q' | 'Q' -> quit ()
+  | _ -> info ()
+
+(** [settings cursor] displays the settings with the cursor pointing towards
+    item number [cursor]. *)
+and settings cursor =
+  print_settings cursor;
+  let* key_stroke = Lwt_io.(read_char stdin) in
+  match key_stroke with
+  | '\n' | ' ' -> (
+      match cursor with
+      | 0 -> settings cursor
+      | 1 -> menu 2
+      | _ -> settings cursor)
+  | 'q' | 'Q' -> quit ()
+  | 's' | 'S' | 'B' -> settings ((cursor + 1) mod List.length settings_items)
+  | 'w' | 'W' | 'A' ->
+      settings
+        (if cursor - 1 < 0 then List.length settings_items - 1 else cursor - 1)
+  | 'b' -> menu 2
+  | _ -> settings cursor
+
+(** [menu cursor] displays the main menu with the cursor pointing towards item
+    number [cursor]. *)
+and menu cursor =
+  print_menu cursor;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
   | '\n' | ' ' -> (
       match cursor with
       | 0 -> game_loop ()
-      | 2 -> info ()
-      | 4 -> quit ()
+      | 2 -> settings 0
+      | 3 -> info ()
+      | 4 -> credits ()
+      | 5 -> quit ()
       | _ -> menu cursor)
   | 'q' | 'Q' -> quit ()
-  | 's' | 'S' | 'd' | 'D' -> menu ((cursor + 1) mod 5)
-  | 'w' | 'W' | 'a' | 'A' ->
-      menu (if (cursor - 1) mod 5 < 0 then 4 else (cursor - 1) mod 5)
+  | 's' | 'S' | 'B' -> menu ((cursor + 1) mod List.length menu_items)
+  | 'w' | 'W' | 'A' ->
+      menu (if cursor - 1 < 0 then List.length menu_items - 1 else cursor - 1)
   | _ -> menu cursor
 (* ===== END OF MENU SCREEN ===== *)
 
