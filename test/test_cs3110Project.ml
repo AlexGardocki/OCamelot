@@ -23,7 +23,7 @@ let lvl_of_lsts blocks enemies =
 let make_test expected actual name printer =
   name ^ "_test" >:: fun _ -> assert_equal expected actual ~printer
 
-(** [pos_printer] is a printer for the type [Display.position]. *)
+(** [pos_printer] is a printer for the type [Point.t]. *)
 let pos_printer (pos : Point.t) =
   match pos with
   | { x; y } -> string_of_int x ^ "," ^ string_of_int y
@@ -136,6 +136,34 @@ let stationary_tests =
     stationary_test "fall while blocked" pos Input.None;
   ]
 
+(** [box_lvl] is a level containing a box of blocks. *)
+let box_lvl = Level.init "../data/test/box.csv"
+
+(** [inputs_of_ints lst] is a list of inputs based on the ints in [lst]. *)
+let inputs_of_ints =
+  List.map (function
+    | 0 -> Input.Right
+    | 1 -> Input.Left
+    | 2 -> Input.Jump
+    | _ -> Input.None)
+
+(** [box_test inputs] tests that a player in a box will not end up outside the
+    dimensions of that box after executing the inputs in [inputs]. *)
+let box_test inputs =
+  let inputs = inputs_of_ints inputs in
+  let pos = ref (Point.of_pair (5, 5)) in
+  Physics.end_jump ();
+  List.iter (Physics.update_player pos box_lvl) inputs;
+  !pos.x >= 5 && !pos.x <= 7 && !pos.y >= 5 && !pos.y <= 7
+
+(** [box_tests] test that when a player is in a box of blocks, they cannot leave
+    the dimensions of the box. *)
+let box_tests =
+  QCheck2.Test.make ~count:1000 ~name:"players stays inside box"
+    ~print:QCheck.Print.(list int)
+    QCheck2.Gen.(small_list (int_bound 3))
+    box_test
+
 (** [fall_test (x, y)] tests that a player starting at [(x, y)] in [empty_lvl]
     will end at y = 8 after sufficient falling. *)
 let fall_test (x, y) =
@@ -154,7 +182,8 @@ let fall_tests =
     QCheck2.Gen.(pair (int_bound 8) (int_bound 8))
     fall_test
 
-let phys_qcheck_tests = QCheck_runner.to_ounit2_test_list [ fall_tests ]
+let phys_qcheck_tests =
+  QCheck_runner.to_ounit2_test_list [ fall_tests; box_tests ]
 
 (* ===== END OF PHYSICS TESTS ===== *)
 

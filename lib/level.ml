@@ -29,16 +29,21 @@ let init path =
   let csv_orig = Csv.load path in
   let csv = ref csv_orig in
   let acc =
+    (** [fst_r n] reads the [n]-th element of the first row of [csv]. *)
     let fst_r = List.nth (List.nth !csv 0) in
     ref
-      (if fst_r 0 |> String.lowercase_ascii = "d" then (
+      (if
+         (* Read dimensions of level if specified *)
+         fst_r 0 |> String.lowercase_ascii = "d"
+       then (
          try
            csv := List.tl !csv;
            empty ~w:(fst_r 1 |> int_of_string) ~h:(fst_r 2 |> int_of_string) ()
          with _ ->
            csv := csv_orig;
            empty ())
-       else empty ())
+       else (* Default dimensions to 20 by 20 *)
+         empty ())
   in
   List.iter
     (fun r ->

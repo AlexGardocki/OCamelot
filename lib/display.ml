@@ -1,16 +1,16 @@
 open ANSITerminal
 
-(**[draw_level_string storage player_pos grid_width grid_height] generates a string
-representation of game level centered on the players position. 'P' represents
-the player, '#' represents collision objects, and '.' represents empty spaces.
-Function displays the viewable aread defined by the level's window size, 
-([storage.w], [storage.h]) and the grid dimensions ([grid_width], [grid_height]) *)
+(**[draw_level_string storage player_pos grid_width grid_height] generates a
+   string representation of game level centered on the players position. 'P'
+   represents the player, '#' represents collision objects, and '.' represents
+   empty spaces. Function displays the viewable aread defined by the level's
+   window size, ([storage.w], [storage.h]) and the grid dimensions
+   ([grid_width], [grid_height]) *)
 let draw_level_string (storage : Level.t) (player_pos : Point.t) grid_width
     grid_height =
-  erase Screen;
   let level_string = ref "" in
-  let size = 4 in
-  (*Size of player*)
+  let size = 3 in
+  (* Size of player *)
   let window_width = storage.w in
   let window_height = storage.h in
   let half_window_w = window_width / 2 in
@@ -21,7 +21,7 @@ let draw_level_string (storage : Level.t) (player_pos : Point.t) grid_width
   let end_y = min (grid_height - 1) (player_pos.y + half_window_h) in
   for y = start_y to end_y do
     for current_i = 1 to size do
-      (*3 is the height*)
+      (* 3 is the height *)
       for x = start_x to end_x do
         if x = player_pos.x && y = player_pos.y then
           for current_j = 1 to size do
@@ -39,8 +39,9 @@ let draw_level_string (storage : Level.t) (player_pos : Point.t) grid_width
       level_string := !level_string ^ "\n"
     done
   done;
-  flush stdout;
   !level_string
 
 let draw_level storage (player_pos : Point.t) grid_width grid_height =
-  print_string [] (draw_level_string storage player_pos grid_width grid_height)
+  erase Screen;
+  print_string [] (draw_level_string storage player_pos grid_width grid_height);
+  flush stdout
