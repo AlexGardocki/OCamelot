@@ -8,8 +8,8 @@ let storage = Level.init "data/test.csv"
 (** [player_pos] is the player's current position. *)
 let player_pos = ref ({ x = 1; y = 1 } : Point.t)
 
-let grid_width = 40
-let grid_height = 10
+let window_width = 20
+let window_height = 10
 
 (* ===== I/O ===== *)
 (* Adapted from
@@ -27,7 +27,7 @@ let () =
   Unix.tcsetattr Unix.stdin Unix.TCSANOW new_termio
 
 (* Resize terminal *)
-let () = ANSITerminal.resize (grid_width * 4) (grid_height * 4)
+let () = ANSITerminal.resize (window_width * 4) (window_height * 4)
 
 (** [restore_terminal ()] restores terminal settings to their original settings *)
 let restore_terminal () = Unix.tcsetattr Unix.stdin Unix.TCSANOW original_termio
@@ -65,7 +65,7 @@ let rec game_loop () =
   in
 
   let* () = frame_pause in
-  draw_level storage !player_pos grid_width grid_height;
+  draw_level storage !player_pos window_width window_height;
   Printf.printf "X:%i,Y:%i\n" !player_pos.x !player_pos.y;
   print_endline (string_of_int !frames);
   frames := (1 + !frames) mod fps;
@@ -94,7 +94,7 @@ let new_lines num =
     indicates if [cursor] is equal to [num] by highlighting the item. *)
 let print_item cursor num text =
   let open ANSITerminal in
-  spaces ((grid_width * 2) - 5);
+  spaces ((window_width * 2) - 5);
   if num = cursor then
     printf [] "%s%s\n\n"
       (sprintf [ Blink; on_white; black ] "> ")
@@ -125,14 +125,14 @@ let print_menu cursor =
   print_newline ();
   List.iter
     (fun line ->
-      spaces ((grid_width * 2) - 24);
+      spaces ((window_width * 2) - 24);
       printf [ Reset; green; on_blue ] "%s" line;
       print_newline ())
     title;
   new_lines 2;
   List.iteri (print_item cursor) menu_items;
-  new_lines ((grid_height * 2) - 14);
-  spaces ((grid_width * 2) - 29);
+  new_lines ((window_height * 2) - 14);
+  spaces ((window_width * 2) - 29);
   printf [ Reset; white ]
     "Use `WASD` to navigate the menu. Press `Enter` to select.";
   print_newline ();
@@ -145,12 +145,12 @@ let settings_items = [ "Block Size"; "Back" ]
 let print_settings cursor =
   let open ANSITerminal in
   erase Screen;
-  spaces ((grid_width * 2) - 4);
+  spaces ((window_width * 2) - 4);
   print_string [ Reset; Bold; blue; on_white ] " SETTINGS ";
   new_lines 3;
   List.iteri (print_item cursor) settings_items;
-  new_lines ((grid_height * 2) - 14);
-  spaces ((grid_width * 2) - 29);
+  new_lines ((window_height * 2) - 14);
+  spaces ((window_width * 2) - 29);
   printf [ Reset; white ]
     "Use `WASD` to navigate the menu. Press `Enter` to select.";
   print_newline ();
@@ -166,7 +166,7 @@ let rec info () =
   print_string [ Reset ]
     "Use `WASD` to move around and navigate the menu. Press `Enter` to select. \
      Press `Q` at any time to quit.\n\n";
-  new_lines ((grid_height * 4) - 6);
+  new_lines ((window_height * 4) - 7);
   printf [ Blink; black; on_white ] "> %s"
     (sprintf [ Reset; Bold; black; on_white ] "Back");
   print_newline ();
@@ -195,7 +195,7 @@ and credits () =
     \  - Dylan Ong (dco35)\n\n\
      Project Manager:\n\
     \  - Rowan Hennessy (rah379)\n\n";
-  new_lines ((grid_height * 4) - 16);
+  new_lines ((window_height * 4) - 16);
   printf [ Blink; black; on_white ] "> %s"
     (sprintf [ Reset; Bold; black; on_white ] "Back");
   print_newline ();
@@ -204,7 +204,7 @@ and credits () =
   match key_stroke with
   | '\n' | ' ' | 'b' -> menu 4
   | 'q' | 'Q' -> quit ()
-  | _ -> info ()
+  | _ -> credits ()
 
 (** [settings cursor] displays the settings with the cursor pointing towards
     item number [cursor]. *)

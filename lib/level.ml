@@ -1,35 +1,54 @@
 type t = {
   blocks : Block.t list;
   enemies : Enemy.t list;
-  w : int;
-  h : int;
+  width : int;
+  height : int;
 }
+(** AF: The record
+    [{blocks = [b1...bn]; enemies = [e1...ei]; width = w; height =
+   h}]
+    represents a level containing the blocks [b1...bn] and the enemies [e1...ei]
+    with a maximum x-coordinate of [width - 1], a maximum y-coordinate of
+    [height - 1], and a minimum x-coordinate and y-coordinate of [0]. *)
 
-let empty ?(w = 20) ?(h = 20) () = { blocks = []; enemies = []; w; h }
-let get_blocks t = t.blocks
-let get_blocks_pos t = List.map (fun (a : Block.t) -> Block.pos a) t.blocks
-let get_enemies t = t.enemies
-let get_enemies_pos t = List.map (fun (a : Enemy.t) -> Enemy.pos a) t.enemies
+(** RI: [b1...bn] and [e1...ei] all have x-coordinates between [0] and
+    [width - 1] and y-coordinates between [0] and [height - 1] (inclusive). None
+    of the blocks [b1...bn] or enemies [e1...ei] represent an entity in the same
+    position as any of the others. *)
 
-(** [get_blocks_enemies_pos t] is a list of positions of both blocks and enemies
-    in [t]. *)
-let get_blocks_enemies_pos t = get_blocks_pos t @ get_enemies_pos t
+let empty ?(w = 40) ?(h = 10) () =
+  { blocks = []; enemies = []; width = w; height = h }
 
-let get_column t x =
-  List.filter (fun (pos : Point.t) -> pos.x = x) (get_blocks_enemies_pos t)
+let width lvl = lvl.width
+let height lvl = lvl.height
+let get_blocks lvl = lvl.blocks
+let get_blocks_pos lvl = List.map (fun (a : Block.t) -> Block.pos a) lvl.blocks
+let get_enemies lvl = lvl.enemies
 
-let get_row t y =
-  List.filter (fun (pos : Point.t) -> pos.y = y) (get_blocks_enemies_pos t)
+let get_enemies_pos lvl =
+  List.map (fun (a : Enemy.t) -> Enemy.pos a) lvl.enemies
 
-let is_collision t p = List.filter (( = ) p) (get_blocks_enemies_pos t) <> []
-let add_block t pos_name = { t with blocks = pos_name :: t.blocks }
-let add_enemy t pos_name = { t with enemies = pos_name :: t.enemies }
+(** [get_blocks_enemies_pos lvl] is a list of positions of both blocks and
+    enemies in [lvl]. *)
+let get_blocks_enemies_pos lvl = get_blocks_pos lvl @ get_enemies_pos lvl
+
+let get_column lvl x =
+  List.filter (fun (pos : Point.t) -> pos.x = x) (get_blocks_enemies_pos lvl)
+
+let get_row lvl y =
+  List.filter (fun (pos : Point.t) -> pos.y = y) (get_blocks_enemies_pos lvl)
+
+let is_collision lvl p =
+  List.filter (( = ) p) (get_blocks_enemies_pos lvl) <> []
+
+let add_block lvl pos_name = { lvl with blocks = pos_name :: lvl.blocks }
+let add_enemy lvl pos_name = { lvl with enemies = pos_name :: lvl.enemies }
 
 let init path =
   let csv_orig = Csv.load path in
   let csv = ref csv_orig in
   let acc =
-    (** [fst_r n] reads the [n]-th element of the first row of [csv]. *)
+    (* [fst_r n] reads the [n]-th element of the first row of [csv]. *)
     let fst_r = List.nth (List.nth !csv 0) in
     ref
       (if
@@ -42,7 +61,7 @@ let init path =
          with _ ->
            csv := csv_orig;
            empty ())
-       else (* Default dimensions to 20 by 20 *)
+       else (* Default dimensions to 40 by 10 *)
          empty ())
   in
   List.iter
@@ -61,7 +80,9 @@ let init path =
     !csv;
   !acc
 
-let to_string t =
+let to_string lvl =
   let f to_string = List.fold_left (fun acc a -> acc ^ "\n" ^ to_string a) "" in
-  "Blocks:" ^ f Block.to_string t.blocks ^ "\nEnemies:"
-  ^ f Enemy.to_string t.enemies
+  "Blocks:"
+  ^ f Block.to_string lvl.blocks
+  ^ "\nEnemies:"
+  ^ f Enemy.to_string lvl.enemies

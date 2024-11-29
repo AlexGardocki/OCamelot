@@ -1,10 +1,6 @@
-type t = {
-  blocks : Block.t list;
-  enemies : Enemy.t list;
-  w : int;
-  h : int;
-}
-(** stores the positions and types of all the blocks and enemies. *)
+type t
+(** [t] is the type of a level. It stores the positions and types of all the
+    blocks and enemies. *)
 
 val empty : ?w:int -> ?h:int -> unit -> t
 (** [empty ?w ?h ()] is an empty level with a window width of [w] and a window
@@ -69,3 +65,9 @@ val add_enemy : t -> Enemy.t -> t
 
 val to_string : t -> string
 (** [to_string t] is a string representation of [t]. *)
+
+val width : t -> int
+(** [width lvl] is the width of [lvl]. *)
+
+val height : t -> int
+(** [height lvl] is the height of [lvl]. *)
