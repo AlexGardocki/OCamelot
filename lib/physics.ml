@@ -1,19 +1,10 @@
 open Display
 
-(** [jump_height] is the maximum height the player can jump. *)
 let jump_height = 4
 
 (** [jump_diff] is how far upwards the player has traveled after jumping. Equal
     to [jump_height] if the player is not currently jumping. *)
 let jump_diff = ref jump_height
-
-(* TODO: Change hard-coded bounds *)
-
-(** [max_x] is the largest allowed x-coordinate. *)
-let max_x = 40
-
-(** [max_y] is the largest allowed y-coordinate. *)
-let max_y = 10
 
 (** [move pos dx dy lvl] changes the position of the player at [pos] in [lvl] by
     [dx] in the x direction and [dy] in the y direction if the new position is
@@ -24,8 +15,8 @@ let move (pos : Point.t ref) dx dy lvl =
       if not (Level.is_collision lvl { x = x + dx; y = y + dy }) then
         pos :=
           {
-            x = x + dx |> max 0 |> min (max_x - 1);
-            y = y + dy |> max 0 |> min (max_y - 1);
+            x = x + dx |> max 0 |> min (Level.width lvl - 1);
+            y = y + dy |> max 0 |> min (Level.height lvl - 1);
           }
 
 let end_jump () = jump_diff := jump_height
