@@ -6,5 +6,5 @@ val draw_level_string : Level.t -> Point.t -> int -> int -> string
     the viewable window ([window_width], [window_height]). *)
 
 val draw_level : Level.t -> Point.t -> int -> int -> unit
-(** [draw_level lvl player_pos grid_width grid_height] draws the level [lvl]
+(** [draw_level lvl player_pos window_width window_height] draws the level [lvl]
     with player at [player_pos]. *)

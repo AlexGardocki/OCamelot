@@ -257,6 +257,59 @@ let phys_qcheck_tests =
 
 (* ===== END OF PHYSICS TESTS ===== *)
 
+(* ===== I/O TESTS ===== *)
+
+(** [input_times num key] is the result of parsing [key] into an input after
+    parsing it [num] times. Requires [num] is greater than or equal to [1]. *)
+let input_times num key =
+  ignore (Input.parse_input None);
+  for x = 1 to num - 1 do
+    ignore (Input.parse_input (Some key))
+  done;
+  Input.parse_input (Some key)
+
+(** [input_test (key, expected)] tests if the character [key] is parsed into the
+    input [expected]. *)
+let input_test (key, expected) =
+  "'" ^ Char.escaped key ^ "' maps to " ^ Input.string_of expected >:: fun _ ->
+  assert_equal expected (input_times 1 key) ~printer:Input.string_of
+
+(** [mappings] is a list of characters and the corresponding inputs which they
+    should map to. *)
+let mappings =
+  [
+    ('w', Input.Jump);
+    (' ', Input.Jump);
+    ('a', Input.Left);
+    ('d', Input.Right);
+    ('q', Input.Quit);
+    ('h', Input.None);
+  ]
+
+(** [input_tests] test that all mapped keys parse to the correct input. *)
+let input_tests = List.map input_test mappings
+
+(** [double_input_test key] tests if the second input is ignored when [key] is
+    inputted twice. *)
+let double_input_test key =
+  "doubled input of '" ^ Char.escaped key ^ "' is ignored" >:: fun _ ->
+  assert_equal Input.None (input_times 2 key) ~printer:Input.string_of
+
+(** [double_input_tests] test that the second input is ignored when inputted
+    twice. *)
+let double_input_tests =
+  List.map double_input_test [ 'w'; 'a'; ' '; 'd'; 'q'; 'h' ]
+
+(** [triple_input_test (key, expected)] tests that if [key] is inputted three
+    times, the last input should once again map to [expected]. *)
+let triple_input_test (key, expected) =
+  "tripled input of '" ^ Char.escaped key ^ "' maps to "
+  ^ Input.string_of expected
+  >:: fun _ ->
+  assert_equal Input.None (input_times 3 key) ~printer:Input.string_of
+
+(* ===== END OF I/O TESTS ===== *)
+
 (* let list_tests = (* blocks & enemies list of [empty] are both [[]] *)
    get_test [] [] (* block list of an object with a single block is that block,
    and enemy list of an object with a single enemy is that enemy. block_pos list
@@ -280,5 +333,9 @@ let phys_qcheck_tests =
 let physics_tests =
   stationary_tests @ phys_qcheck_tests @ max_jump_tests @ jump_lim_tests
 
-let tests = "test suite" >::: (*list_tests @ level_gen_tests @*) physics_tests
+let tests =
+  "test suite"
+  >::: (*list_tests @ level_gen_tests @*)
+  physics_tests @ input_tests @ double_input_tests
+
 let _ = run_test_tt_main tests

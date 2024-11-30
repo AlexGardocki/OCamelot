@@ -5,7 +5,7 @@ type input =
   | Quit
   | None
 
-let last = ref (None : char option)
+let last = ref (None : input)
 
 let parse_input (key : char option) =
   let out =
@@ -16,9 +16,16 @@ let parse_input (key : char option) =
     | Some 'd' -> Right
     | None | _ -> None
   in
-  if !last <> key then (
-    last := key;
+  if !last <> out then (
+    last := out;
     out)
   else (
     last := None;
     None)
+
+let string_of = function
+  | Jump -> "jump"
+  | Left -> "left"
+  | Right -> "right"
+  | Quit -> "quit"
+  | None -> "none"

@@ -20,12 +20,12 @@ val init : string -> t
     - If no name is supplied, the name is "";
     - The name of any block or enemy must not contain ',', or leading or
       trailing whitespaces.
-    - (Optional) The window dimensions (for display) can be specified in the
-      first row: the first column should be the letter "D" or "d"; the second
-      and third columns should be the width and height of the window
-      respectively. If the first column of the first row is any other character,
-      the first row will be read as a normal row containing blocks and enemies;
-      the width and height of the window will be defaulted to 20.
+    - (Optional) The level dimensions can be specified in the first row: the
+      first column should be the letter "D" or "d"; the second and third columns
+      should be the width and height of the level respectively. If the first
+      column of the first row is any other character, the first row will be read
+      as a normal row containing blocks and enemies; the width and height of the
+      level will be defaulted to 40 by 10.
 
     Throws [Failure "int_of_string"] if the first column of any row is not an
     int. *)

@@ -10,3 +10,6 @@ type input =
 val parse_input : char option -> input
 (** [parse_input key] is the input corresponding to the keystroke [key]. If it
     is the same as the last input, it is [None] (to reduce duplicated input). *)
+
+val string_of : input -> string
+(** [string_of input] is a string representation of [input]. *)
