@@ -252,9 +252,6 @@ let no_jump_tests =
     QCheck2.Gen.(pair (int_bound 20) (int_bound 7))
     no_jump_test
 
-let phys_qcheck_tests =
-  QCheck_runner.to_ounit2_test_list [ fall_tests; box_tests; no_jump_tests ]
-
 (* ===== END OF PHYSICS TESTS ===== *)
 
 (* ===== I/O TESTS ===== *)
@@ -306,9 +303,82 @@ let triple_input_test (key, expected) =
   "tripled input of '" ^ Char.escaped key ^ "' maps to "
   ^ Input.string_of expected
   >:: fun _ ->
-  assert_equal Input.None (input_times 3 key) ~printer:Input.string_of
+  assert_equal expected (input_times 3 key) ~printer:Input.string_of
+
+(** [triple_input_tests] test that all mapped keys parse to the correct input
+    after three inputs. *)
+let triple_input_tests = List.map triple_input_test mappings
 
 (* ===== END OF I/O TESTS ===== *)
+
+(* ===== COIN TESTS ===== *)
+
+(** [random_coin_test name f] is a qcheck test with name [name] that tests [f]
+    on 1000 random coins. *)
+let random_coin_test name =
+  QCheck2.Test.make ~count:1000 ~name
+    ~print:QCheck.Print.(pair (pair int int) int)
+    QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 100)) (int_bound 100))
+
+(** [coin_string_test ((x, y), value)] tests that a coin with position [(x, y)]
+    and value [value] has the correct string representation. *)
+let coin_string_test ((x, y), value) =
+  Printf.sprintf "pos: (%i,%i); value: %i" x y value
+  = (Coin.init (Point.of_pair (x, y)) value |> Coin.to_string)
+
+(** [coin_string_tests] test that the string representations of coins are
+    accurate. *)
+let coin_string_tests = random_coin_test "coin string test" coin_string_test
+
+(** [coin_pos_test ((x, y), value)] tests that the position of a coin with
+    position [(x, y)] and value [value] is [(x, y)]. *)
+let coin_pos_test ((x, y), value) =
+  let p = Point.of_pair (x, y) in
+  p = (Coin.init p value |> Coin.pos)
+
+(** [coin_pos_tests] test that the positions of coins are accurate. *)
+let coin_pos_tests = random_coin_test "coin position test" coin_pos_test
+
+(** [coin_value_test ((x, y), value)] tests that the value of a coin with
+    position [(x, y)] and value [value] is [value]. *)
+let coin_value_test ((x, y), value) =
+  value = (Coin.init (Point.of_pair (x, y)) value |> Coin.value)
+
+(** [coin_value_tests] test that the values of coins are accurate. *)
+let coin_value_tests = random_coin_test "coin value test" coin_value_test
+
+(** [collect_test ((x, y), value)] tests that a new coin with position [(x, y)]
+    and value [value] can be collected. *)
+let collect_test ((x, y), value) =
+  Coin.init (Point.of_pair (x, y)) value |> Coin.collect
+
+(** [collect_tests] test that new coins can be collected. *)
+let collect_tests = random_coin_test "coin collect test" collect_test
+
+(** [no_collect_test ((x, y), value)] tests that a coin with position [(x, y)]
+    and value [value] cannot be collected twice. *)
+let no_collect_test ((x, y), value) =
+  let c = Coin.init (Point.of_pair (x, y)) value in
+  ignore (Coin.collect c);
+  not (Coin.collect c)
+
+(** [no_collect_tests] test that coins cannot be collected twice. *)
+let no_collect_tests =
+  random_coin_test "coins cannot be collected twice" no_collect_test
+
+(** [reset_test ((x, y), value)] tests that a coin with position [(x, y)] and
+    value [value] can be collected after being collected and reset. *)
+let reset_test ((x, y), value) =
+  let c = Coin.init (Point.of_pair (x, y)) value in
+  ignore (Coin.collect c);
+  Coin.reset c;
+  Coin.collect c
+
+(** [reset_tests] test that coins can be collected after being collected and
+    reset. *)
+let reset_tests = random_coin_test "coin reset test" reset_test
+
+(* ===== END OF COIN TESTS ===== *)
 
 (* let list_tests = (* blocks & enemies list of [empty] are both [[]] *)
    get_test [] [] (* block list of an object with a single block is that block,
@@ -330,12 +400,26 @@ let triple_input_test (key, expected) =
    "")) ((0, 24), "")) ((10, 0), "")) ((2, 7), "")) "../data/test/2b2e.csv";
    ] *)
 
-let physics_tests =
-  stationary_tests @ phys_qcheck_tests @ max_jump_tests @ jump_lim_tests
+let physics_tests = stationary_tests @ max_jump_tests @ jump_lim_tests
+
+let qcheck_tests =
+  QCheck_runner.to_ounit2_test_list
+    [
+      fall_tests;
+      box_tests;
+      no_jump_tests;
+      coin_string_tests;
+      coin_pos_tests;
+      coin_value_tests;
+      collect_tests;
+      no_collect_tests;
+      reset_tests;
+    ]
 
 let tests =
   "test suite"
   >::: (*list_tests @ level_gen_tests @*)
-  physics_tests @ input_tests @ double_input_tests
+  physics_tests @ input_tests @ double_input_tests @ triple_input_tests
+  @ qcheck_tests
 
 let _ = run_test_tt_main tests

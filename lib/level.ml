@@ -1,23 +1,25 @@
 type t = {
   blocks : Block.t list;
   enemies : Enemy.t list;
+  coins : Coin.t list;
   width : int;
   height : int;
 }
 (** AF: The record
-    [{blocks = [b1...bn]; enemies = [e1...ei]; width = w; height =
+    [{blocks = [b1...bn]; enemies = [e1...ei]; coins = [c1...cj]; width = w; height =
    h}]
-    represents a level containing the blocks [b1...bn] and the enemies [e1...ei]
-    with a maximum x-coordinate of [width - 1], a maximum y-coordinate of
-    [height - 1], and a minimum x-coordinate and y-coordinate of [0]. *)
+    represents a level containing the blocks [b1...bn], the enemies [e1...ei],
+    and the coins [c1...cj]. The level has a maximum x-coordinate of
+    [width - 1], a maximum y-coordinate of [height - 1], and a minimum
+    x-coordinate and y-coordinate of [0]. *)
 
-(** RI: [b1...bn] and [e1...ei] all have x-coordinates between [0] and
-    [width - 1] and y-coordinates between [0] and [height - 1] (inclusive). None
-    of the blocks [b1...bn] or enemies [e1...ei] represent an entity in the same
+(** RI: [b1...bn], [e1...ei], and [c1...cj] all have x-coordinates between [0]
+    and [width - 1] and y-coordinates between [0] and [height - 1] (inclusive).
+    None of these blocks, enemies, or coins represent an entity in the same
     position as any of the others. *)
 
 let empty ?(w = 40) ?(h = 10) () =
-  { blocks = []; enemies = []; width = w; height = h }
+  { blocks = []; enemies = []; coins = []; width = w; height = h }
 
 let width lvl = lvl.width
 let height lvl = lvl.height
@@ -27,6 +29,8 @@ let get_enemies lvl = lvl.enemies
 
 let get_enemies_pos lvl =
   List.map (fun (a : Enemy.t) -> Enemy.pos a) lvl.enemies
+
+let get_coins lvl = lvl.coins
 
 (** [get_blocks_enemies_pos lvl] is a list of positions of both blocks and
     enemies in [lvl]. *)
@@ -41,8 +45,9 @@ let get_row lvl y =
 let is_collision lvl p =
   List.filter (( = ) p) (get_blocks_enemies_pos lvl) <> []
 
-let add_block lvl pos_name = { lvl with blocks = pos_name :: lvl.blocks }
-let add_enemy lvl pos_name = { lvl with enemies = pos_name :: lvl.enemies }
+let add_block lvl block = { lvl with blocks = block :: lvl.blocks }
+let add_enemy lvl enemy = { lvl with enemies = enemy :: lvl.enemies }
+let add_coin lvl coin = { lvl with coins = coin :: lvl.coins }
 
 let init path =
   let csv_orig = Csv.load path in

@@ -1,6 +1,7 @@
 type t
-(** [t] is the type of a level. It stores the positions and types of all the
-    blocks and enemies. *)
+(** [t] is the type of a level. It stores all the blocks, enemies, and coins in
+    the level, as well as the dimensions of the level and any other relevant
+    attributes. *)
 
 val empty : ?w:int -> ?h:int -> unit -> t
 (** [empty ?w ?h ()] is an empty level with a window width of [w] and a window
@@ -31,40 +32,44 @@ val init : string -> t
     int. *)
 
 val get_blocks : t -> Block.t list
-(** [get_blocks t] is a list of the positions and types of all the blocks in
-    [t]. *)
+(** [get_blocks lvl] is a list of all the blocks in [lvl]. *)
 
 val get_blocks_pos : t -> Point.t list
-(** [get_blocks_pos t] is a list of the positions of all the blocks in [t]. *)
+(** [get_blocks_pos lvl] is a list of the positions of all the blocks in [lvl]. *)
 
 val get_enemies : t -> Enemy.t list
-(** [get_enemies t] is a list of the positions and types of all the enemies in
-    [t]. *)
+(** [get_enemies lvl] is a list of all the enemies in [lvl]. *)
 
 val get_enemies_pos : t -> Point.t list
-(** [get_enemies_pos t] is a list of the positions of all the enemies in [t]. *)
+(** [get_enemies_pos lvl] is a list of the positions of all the enemies in
+    [lvl]. *)
+
+val get_coins : t -> Coin.t list
+(** [get_coins lvl] is a list of all the coins in [lvl]. *)
 
 val get_column : t -> int -> Point.t list
-(** [get_column t c] is a list of the positions of both blocks and enemies in
-    [t] that are in column [c]. *)
+(** [get_column lvl c] is a list of the positions of both blocks and enemies in
+    [lvl] that are in column [c]. *)
 
 val get_row : t -> int -> Point.t list
 (** [get_row t c] is a list of the positions of both blocks and enemies in [t]
     that are in row [c]. *)
 
 val is_collision : t -> Point.t -> bool
-(** [is_collision t p] if there exists a block or an enemy in [t] in point [p]. *)
+(** [is_collision lvl p] is [true] if there is a block or enemy in [lvl] at
+    point [p]. Otherwise, it is [false]. *)
 
 val add_block : t -> Block.t -> t
-(** [add_block t pos_name] is a level with a block corresponding to [pos_name]
-    added to [t]. *)
+(** [add_block lvl block] is [lvl] with the added block [block]. *)
 
 val add_enemy : t -> Enemy.t -> t
-(** [add_enemy t pos_name] is a level with an enemy corresponding to [pos_name]
-    added to [t]. *)
+(** [add_enemy lvl enemy] is [lvl] with the added enemy [enemy]. *)
+
+val add_coin : t -> Coin.t -> t
+(** [add_coin lvl coin] is [lvl] with the added coin [coin]. *)
 
 val to_string : t -> string
-(** [to_string t] is a string representation of [t]. *)
+(** [to_string lvl] is a string representation of [lvl]. *)
 
 val width : t -> int
 (** [width lvl] is the width of [lvl]. *)
