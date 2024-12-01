@@ -1,0 +1,1 @@
+Use `WASD` to move around and navigate the menu. Press `Enter` to select. Press `Q` at any time to quit.

@@ -1,0 +1,11 @@
+Many thanks to all of the CS3110 course staff, Prof. Clarkson, and Prof. Mohan!
+
+    Authors:
+        - Alex Gardocki (rag325)
+        - Alex Shi (ahs285)
+        - Gabriel Leung (gl527)
+        - Tyler Yang (tey6)
+        - Dylan Ong (dco35)
+
+    Project Manager:
+        - Rowan Hennessy (rah379)

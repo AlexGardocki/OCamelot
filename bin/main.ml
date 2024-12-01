@@ -140,6 +140,21 @@ let print_menu cursor =
 
 let settings_items = [ "Block Size"; "Back" ]
 
+(** [print_file path] prints the entirety of the file located at [path]. *)
+let print_file path =
+  let ic = open_in path in
+  let rec print_file_aux () =
+    try
+      print_endline (input_line ic);
+      print_file_aux ()
+    with
+    | End_of_file -> close_in_noerr ic
+    | _ ->
+        close_in_noerr ic;
+        print_endline ("Error reading from file " ^ path)
+  in
+  print_file_aux ()
+
 (** [print_settings cursor] prints the settings screen with item number [cursor]
     selected. *)
 let print_settings cursor =
@@ -160,13 +175,11 @@ let print_settings cursor =
 let rec info () =
   let open ANSITerminal in
   erase Screen;
-  (* TODO: Read info from a text file*)
   print_string [ Reset; Bold; blue; on_white ] " INFO ";
   new_lines 2;
-  print_string [ Reset ]
-    "Use `WASD` to move around and navigate the menu. Press `Enter` to select. \
-     Press `Q` at any time to quit.\n\n";
-  new_lines ((window_height * 4) - 7);
+  print_file "data/menu/info.txt";
+  new_lines 2;
+  new_lines ((window_height * 4) - 8);
   printf [ Blink; black; on_white ] "> %s"
     (sprintf [ Reset; Bold; black; on_white ] "Back");
   print_newline ();
@@ -181,21 +194,11 @@ let rec info () =
 and credits () =
   let open ANSITerminal in
   erase Screen;
-  (* TODO: Read info from a text file *)
   print_string [ Reset; Bold; blue; on_white ] " CREDITS ";
   new_lines 2;
-  print_string [ Reset ]
-    "Many thanks to all of the CS3110 course staff, Prof. Clarkson, and Prof. \
-     Mohan!\n\n\
-     Authors:\n\
-    \  - Alex Gardocki (rag325)\n\
-    \  - Alex Shi (ahs285)\n\
-    \  - Gabriel Leung (gl527)\n\
-    \  - Tyler Yang (tey6)\n\
-    \  - Dylan Ong (dco35)\n\n\
-     Project Manager:\n\
-    \  - Rowan Hennessy (rah379)\n\n";
-  new_lines ((window_height * 4) - 16);
+  print_file "data/menu/credits.txt";
+  new_lines 2;
+  new_lines ((window_height * 4) - 17);
   printf [ Blink; black; on_white ] "> %s"
     (sprintf [ Reset; Bold; black; on_white ] "Back");
   print_newline ();
