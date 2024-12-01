@@ -23,7 +23,7 @@ let parse_input (key : char option) =
     last := None;
     None)
 
-let string_of = function
+let to_string = function
   | Jump -> "jump"
   | Left -> "left"
   | Right -> "right"

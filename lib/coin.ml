@@ -12,7 +12,7 @@ type t = {
 let init pos value = { pos; value; collected = ref false }
 
 let to_string t =
-  Printf.sprintf "pos: (%i,%i); value: %i" t.pos.x t.pos.y t.value
+  Printf.sprintf "pos: %s; value: %i" (Point.to_string t.pos) t.value
 
 let pos coin = coin.pos
 

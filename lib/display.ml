@@ -12,21 +12,21 @@ let draw_level_string (storage : Level.t) (player_pos : Point.t) window_width
   let size = 4 in
   let half_window_w = window_width / 2 in
   let half_window_h = window_height / 2 in
-  let start_x = max 0 (player_pos.x - half_window_w) in
+  let start_x = max 0 (Point.x player_pos - half_window_w) in
   let end_x =
-    min (Level.width storage - 1) (player_pos.x + half_window_w - 1)
+    min (Level.width storage - 1) (Point.x player_pos + half_window_w - 1)
   in
-  let start_y = max 0 (player_pos.y - half_window_h) in
+  let start_y = max 0 (Point.y player_pos - half_window_h) in
   let end_y =
-    min (Level.height storage - 1) (player_pos.y + half_window_h - 1)
+    min (Level.height storage - 1) (Point.y player_pos + half_window_h - 1)
   in
   for y = start_y to end_y do
     for current_i = 1 to size do
       for x = start_x to end_x do
         for current_j = 1 to size do
-          if x = player_pos.x && y = player_pos.y then
+          if x = Point.x player_pos && y = Point.y player_pos then
             level_string := !level_string ^ sprintf [ Foreground Green ] "P"
-          else if Level.is_collision storage { x; y } then
+          else if Level.is_collision storage (Point.of_pair (x, y)) then
             level_string := !level_string ^ sprintf [ Foreground Red ] "#"
           else
             level_string := !level_string ^ sprintf [ Foreground Default ] "."

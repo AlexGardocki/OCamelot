@@ -6,7 +6,7 @@ open Cs3110Project
 let storage = Level.init "data/test.csv"
 
 (** [player_pos] is the player's current position. *)
-let player_pos = ref ({ x = 1; y = 1 } : Point.t)
+let player_pos = ref (Point.init 1 1)
 
 let window_width = 20
 let window_height = 10
@@ -66,7 +66,7 @@ let rec game_loop () =
 
   let* () = frame_pause in
   draw_level storage !player_pos window_width window_height;
-  Printf.printf "X:%i,Y:%i\n" !player_pos.x !player_pos.y;
+  Printf.printf "X:%i,Y:%i\n" (Point.x !player_pos) (Point.y !player_pos);
   print_endline (string_of_int !frames);
   frames := (1 + !frames) mod fps;
   (* [input] is some character if there was input, otherwise [None]. *)

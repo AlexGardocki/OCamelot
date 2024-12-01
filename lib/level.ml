@@ -37,10 +37,14 @@ let get_coins lvl = lvl.coins
 let get_blocks_enemies_pos lvl = get_blocks_pos lvl @ get_enemies_pos lvl
 
 let get_column lvl x =
-  List.filter (fun (pos : Point.t) -> pos.x = x) (get_blocks_enemies_pos lvl)
+  List.filter
+    (fun (pos : Point.t) -> Point.x pos = x)
+    (get_blocks_enemies_pos lvl)
 
 let get_row lvl y =
-  List.filter (fun (pos : Point.t) -> pos.y = y) (get_blocks_enemies_pos lvl)
+  List.filter
+    (fun (pos : Point.t) -> Point.y pos = y)
+    (get_blocks_enemies_pos lvl)
 
 let is_collision lvl p =
   List.filter (( = ) p) (get_blocks_enemies_pos lvl) <> []
@@ -78,9 +82,9 @@ let init path =
           else
             let name = String.sub c 1 (String.length c - 1) |> String.trim in
             if String.starts_with ~prefix:"B" c then
-              acc := add_block !acc (Block.init { x; y } name)
+              acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
             else if String.starts_with ~prefix:"E" c then
-              acc := add_enemy !acc (Enemy.init { x; y } name))
+              acc := add_enemy !acc (Enemy.init (Point.of_pair (x, y)) name))
         (List.tl r))
     !csv;
   !acc

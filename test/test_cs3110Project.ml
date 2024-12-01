@@ -23,11 +23,6 @@ let lvl_of_lsts ?(w = 40) ?(h = 10) blocks enemies =
 let make_test expected actual name printer =
   name ^ "_test" >:: fun _ -> assert_equal expected actual ~printer
 
-(** [pos_printer] is a printer for the type [Point.t]. *)
-let pos_printer (pos : Point.t) =
-  match pos with
-  | { x; y } -> string_of_int x ^ "," ^ string_of_int y
-
 (** [floor_lvl] is a level that is empty except for a layer of blocks for the
     floor at y = 9. *)
 let floor_lvl = Level.init "../data/empty_level.csv"
@@ -39,17 +34,13 @@ let floor_lvl = Level.init "../data/empty_level.csv"
 (** [blocks_to_list lst] is a string representation of [lst]. *)
 let blocks_to_list =
   List.fold_left
-    (fun acc a ->
-      match Block.pos a with
-      | { x; y } ->
-          acc ^ "\npos: (" ^ string_of_int x ^ "," ^ string_of_int y ^ ")")
+    (fun acc a -> acc ^ "\npos: " ^ Point.to_string (Block.pos a))
     ""
 
 (** [points_to_list lst] is a string representation of [lst]. *)
 let points_to_list =
   List.fold_left
-    (fun acc (a : Point.t) ->
-      acc ^ "\npos: (" ^ string_of_int a.x ^ "," ^ string_of_int a.y ^ ")")
+    (fun acc (a : Point.t) -> acc ^ "\npos: " ^ Point.to_string a)
     ""
 
 (** [get_test expected input] is a list of four tests.
@@ -122,12 +113,12 @@ let updated_pos pos lvl input =
     same position after being updated with [input] as input. *)
 let stationary_test name pos input =
   name >:: fun _ ->
-  assert_equal pos (updated_pos pos physics_lvl input) ~printer:pos_printer
+  assert_equal pos (updated_pos pos physics_lvl input) ~printer:Point.to_string
 
 (** [stationary_tests] test that when a player is surrounded by blocks, they
     cannot move in any direction. *)
 let stationary_tests =
-  let pos : Point.t = { x = 1; y = 8 } in
+  let pos = Point.init 1 8 in
   [
     stationary_test "move left while blocked" pos Input.Left;
     stationary_test "move right while blocked" pos Input.Right;
@@ -150,10 +141,13 @@ let inputs_of_ints =
     dimensions of that box after executing the inputs in [inputs]. *)
 let box_test inputs =
   let inputs = inputs_of_ints inputs in
-  let pos = ref (Point.of_pair (5, 5)) in
+  let pos = ref (Point.init 5 5) in
   Physics.end_jump ();
   List.iter (Physics.update_player pos box_lvl) inputs;
-  !pos.x >= 5 && !pos.x <= 7 && !pos.y >= 5 && !pos.y <= 7
+  Point.x !pos >= 5
+  && Point.x !pos <= 7
+  && Point.y !pos >= 5
+  && Point.y !pos <= 7
 
 (** [box_tests] test that when a player is in a box of blocks, they cannot leave
     the dimensions of the box. *)
@@ -172,16 +166,16 @@ let staircase_lvl =
 (** [max_jump_test (x, y)] tests that an uninhibited jump starting at [(x, y)]
     in [staircase_lvl] reaches the max jump height. *)
 let max_jump_test (x, y) =
-  let pos = ref (Point.of_pair (x, y)) in
+  let pos = ref (Point.init x y) in
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
   Physics.end_jump ();
   Physics.update_player pos staircase_lvl Input.Jump;
-  if !pos.y < !min_y then min_y := !pos.y;
+  if Point.y !pos < !min_y then min_y := Point.y !pos;
   (* Update player position to complete jump *)
   for n = 0 to Physics.jump_height * 2 do
     Physics.update_player pos staircase_lvl Input.None;
-    if !pos.y < !min_y then min_y := !pos.y
+    if Point.y !pos < !min_y then min_y := Point.y !pos
   done;
   "max jump on step " ^ string_of_int x >:: fun _ ->
   assert_equal (y - Physics.jump_height) !min_y ~printer:string_of_int
@@ -192,16 +186,16 @@ let max_jump_tests = List.init 20 (fun step -> max_jump_test (step, 28 - step))
 (** [jump_lim_test block_y] tests that the player cannot jump up through a block
     that is [block_y] blocks above. *)
 let jump_lim_test block_y =
-  let pos = ref (Point.of_pair (2 + block_y, 28)) in
+  let pos = ref (Point.init (2 + block_y) 28) in
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref 28 in
   Physics.end_jump ();
   Physics.update_player pos staircase_lvl Input.Jump;
-  if !pos.y < !min_y then min_y := !pos.y;
+  if Point.y !pos < !min_y then min_y := Point.y !pos;
   (* Update player position to complete jump *)
   for n = 0 to Physics.jump_height * 2 do
     Physics.update_player pos staircase_lvl Input.None;
-    if !pos.y < !min_y then min_y := !pos.y
+    if Point.y !pos < !min_y then min_y := Point.y !pos
   done;
   "jump height with block " ^ string_of_int block_y ^ " above" >:: fun _ ->
   assert_equal
@@ -210,15 +204,15 @@ let jump_lim_test block_y =
 
 let jump_lim_tests = List.init 10 jump_lim_test
 
-(** [fall_test (x, y)] tests that a player starting at [(x, y)] in [floor_lvl]
-    will end at y = 8 after sufficient falling. *)
-let fall_test (x, y) =
+(** [fall_test p] tests that a player starting at [p] in [floor_lvl] will end at
+    y = 8 after sufficient falling. *)
+let fall_test p =
   Physics.end_jump ();
-  let pos = ref ({ x; y } : Point.t) in
+  let pos = ref (Point.of_pair p) in
   for n = 0 to 10 do
     Physics.update_player pos floor_lvl Input.None
   done;
-  !pos.y = 8
+  Point.y !pos = 8
 
 (** [fall_tests] test that in an empty level with only a floor of blocks, the
     player always falls to ground level no matter their starting position. *)
@@ -234,13 +228,13 @@ let no_jump_test (x, y) =
   Physics.end_jump ();
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
-  let pos = ref ({ x; y } : Point.t) in
+  let pos = ref (Point.init x y) in
   Physics.update_player pos floor_lvl Input.Jump;
-  if !pos.y < !min_y then min_y := !pos.y;
+  if Point.y !pos < !min_y then min_y := Point.y !pos;
   (* Update player position to complete jump *)
   for n = 0 to 10 do
     Physics.update_player pos floor_lvl Input.None;
-    if !pos.y < !min_y then min_y := !pos.y
+    if Point.y !pos < !min_y then min_y := Point.y !pos
   done;
   !min_y = y
 
@@ -268,8 +262,8 @@ let input_times num key =
 (** [input_test (key, expected)] tests if the character [key] is parsed into the
     input [expected]. *)
 let input_test (key, expected) =
-  "'" ^ Char.escaped key ^ "' maps to " ^ Input.string_of expected >:: fun _ ->
-  assert_equal expected (input_times 1 key) ~printer:Input.string_of
+  "'" ^ Char.escaped key ^ "' maps to " ^ Input.to_string expected >:: fun _ ->
+  assert_equal expected (input_times 1 key) ~printer:Input.to_string
 
 (** [mappings] is a list of characters and the corresponding inputs which they
     should map to. *)
@@ -290,7 +284,7 @@ let input_tests = List.map input_test mappings
     inputted twice. *)
 let double_input_test key =
   "doubled input of '" ^ Char.escaped key ^ "' is ignored" >:: fun _ ->
-  assert_equal Input.None (input_times 2 key) ~printer:Input.string_of
+  assert_equal Input.None (input_times 2 key) ~printer:Input.to_string
 
 (** [double_input_tests] test that the second input is ignored when inputted
     twice. *)
@@ -301,9 +295,9 @@ let double_input_tests =
     times, the last input should once again map to [expected]. *)
 let triple_input_test (key, expected) =
   "tripled input of '" ^ Char.escaped key ^ "' maps to "
-  ^ Input.string_of expected
+  ^ Input.to_string expected
   >:: fun _ ->
-  assert_equal expected (input_times 3 key) ~printer:Input.string_of
+  assert_equal expected (input_times 3 key) ~printer:Input.to_string
 
 (** [triple_input_tests] test that all mapped keys parse to the correct input
     after three inputs. *)
