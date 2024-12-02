@@ -90,18 +90,15 @@ let new_lines num =
     print_newline ()
   done
 
-(** [print_item cursor num text] prints [text] as item number [num], and
-    indicates if [cursor] is equal to [num] by highlighting the item. *)
-let print_item cursor num text =
+(** [print_menu_item cursor num text] prints and centers [text] as item number
+    [num], and indicates if [cursor] is equal to [num] by highlighting the item. *)
+let print_menu_item cursor num text =
   let open ANSITerminal in
   spaces ((window_width * 2) - 5);
   if num = cursor then
-    printf [] "%s%s\n\n"
-      (sprintf [ Blink; on_white; black ] "> ")
-      (sprintf [ Bold; on_white; black ] "%s" text)
-  else
-    printf [ Hidden ] "  %s\n\n"
-      (sprintf [ Reset; Bold; on_black; white ] "%s" text)
+    printf [ Blink; on_white; black ] "> %s\n\n"
+      (sprintf [ Reset; Bold; on_white; black ] "%s " text)
+  else printf [ Reset; Bold ] "  %s\n\n" text
 
 (** [menu_items] is the list of labels for the menu items. *)
 let menu_items = [ "Start"; "Levels"; "Settings"; "Info"; "Credits"; "Quit" ]
@@ -117,6 +114,9 @@ let title =
     "####  ####  #  #  #    #  ####  ####  ####    #  ";
   ]
 
+(** [nav_msg] is instructions on how to navigate the menus. *)
+let nav_msg = "Use `WASD` to navigate the menu. Press `Enter` to select."
+
 (** [print_menu cursor] prints the menu screen with item number [cursor]
     selected. *)
 let print_menu cursor =
@@ -130,15 +130,75 @@ let print_menu cursor =
       print_newline ())
     title;
   new_lines 2;
-  List.iteri (print_item cursor) menu_items;
+  List.iteri (print_menu_item cursor) menu_items;
   new_lines ((window_height * 2) - 14);
   spaces ((window_width * 2) - 29);
-  printf [ Reset; white ]
-    "Use `WASD` to navigate the menu. Press `Enter` to select.";
+  print_string [ Reset; white ] nav_msg;
   print_newline ();
   flush stdout
 
-let settings_items = [ "Block Size"; "Back" ]
+(** [print_back] prints the back button. If [selected] is [true], the button
+    will be highlighted. *)
+let print_back selected =
+  let open ANSITerminal in
+  if selected then
+    printf [ Blink; black; on_white ] "> %s"
+      (sprintf [ Reset; Bold; on_white; black ] "Back ")
+  else
+    printf [ Hidden ] "  %s" (sprintf [ Reset; Bold; on_black; white ] "Back");
+  print_newline ()
+
+(** [settings_csv] is a csv describing all game settings. The first row is the
+    names of all settings. The second row contains the default for each setting.
+    The third row contains descriptions for each setting. *)
+let settings_csv = Csv.load "data/menu/settings.csv"
+
+(** [setting_names] is a list of the names of each setting. *)
+let setting_names = List.hd settings_csv
+
+(** [setting_dscriptions] is a list of the descriptions for each setting. *)
+let setting_descriptions = List.nth settings_csv 2
+
+let cur_settings = Array.make (List.length setting_names) false
+let () = cur_settings.(0) <- true
+
+(** [button indicator selected cursor text] is a formatted string representing a
+    button labeled [text]. [indicator] is whether the text should be brightened
+    because the indicator is on that line. [selected] is whether this button
+    should be underlined as the currently selected option. [cursor] is whether
+    the button should be highlighted since the cursor is on it. *)
+let button indicator selected cursor text =
+  let open ANSITerminal in
+  if cursor && indicator then
+    (* Highlight item where cursor is *)
+    sprintf
+      [ Bold; on_white; (if selected then magenta else black) ]
+      " %s " text
+  else
+    sprintf [] " %s "
+      (if selected then sprintf [ Bold; Underlined; magenta ] "%s" text
+       else
+         sprintf
+           [ Bold; (if indicator then Foreground Default else white) ]
+           "%s" text)
+
+(** [print_settings_item cursor_x cursor_y num text] prints [text] as item
+    number [num], and indicates if [cursor_y] is equal to [num]. It highlights
+    the option corresponding to [cursor_x]. *)
+let print_settings_item cursor_x cursor_y num text =
+  let open ANSITerminal in
+  (* Use brighter color if selected *)
+  let color = if num = cursor_y then Foreground Default else white in
+  (* Print indicator arrow if selected *)
+  let indicator =
+    if num = cursor_y then sprintf [ Blink; Bold; color ] "> " else "  "
+  in
+  printf [ Bold; color ] "%s%s %s\n\n" indicator
+    (sprintf [ Bold; color ] "%s" text)
+    (* (if num = cursor_y then *)
+    (sprintf [] "<%s|%s>"
+       (button (num = cursor_y) cur_settings.(num) (cursor_x = 0) "ON")
+       (button (num = cursor_y) (not cur_settings.(num)) (cursor_x = 1) "OFF"))
 
 (** [print_file path] prints the entirety of the file located at [path]. *)
 let print_file path =
@@ -157,32 +217,33 @@ let print_file path =
 
 (** [print_settings cursor] prints the settings screen with item number [cursor]
     selected. *)
-let print_settings cursor =
+let print_settings cursor_x cursor_y =
   let open ANSITerminal in
   erase Screen;
-  spaces ((window_width * 2) - 4);
-  print_string [ Reset; Bold; blue; on_white ] " SETTINGS ";
-  new_lines 3;
-  List.iteri (print_item cursor) settings_items;
-  new_lines ((window_height * 2) - 14);
-  spaces ((window_width * 2) - 29);
-  printf [ Reset; white ]
-    "Use `WASD` to navigate the menu. Press `Enter` to select.";
-  print_newline ();
+  print_string [ Reset; Bold; blue; on_white ] "   SETTINGS   ";
+  new_lines 2;
+  print_string [ Reset; white ] nav_msg;
+  new_lines 2;
+  List.iteri (print_settings_item cursor_x cursor_y) setting_names;
+  new_lines ((window_height * 4) - 6 - (3 * List.length setting_names));
+  if cursor_y < List.length setting_descriptions then (
+    printf [ Reset; Bold; white ] "Description: %s"
+      (sprintf [ Reset; white ] "%s" (List.nth setting_descriptions cursor_y));
+    new_lines 2)
+  else new_lines 2;
+  print_back (cursor_y = List.length setting_names);
   flush stdout
 
 (** [info] displays basic information about the game and how to play. *)
 let rec info () =
   let open ANSITerminal in
   erase Screen;
-  print_string [ Reset; Bold; blue; on_white ] " INFO ";
+  print_string [ Reset; Bold; blue; on_white ] "   INFO   ";
   new_lines 2;
   print_file "data/menu/info.txt";
   new_lines 2;
   new_lines ((window_height * 4) - 8);
-  printf [ Blink; black; on_white ] "> %s"
-    (sprintf [ Reset; Bold; black; on_white ] "Back");
-  print_newline ();
+  print_back true;
   flush stdout;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
@@ -194,14 +255,12 @@ let rec info () =
 and credits () =
   let open ANSITerminal in
   erase Screen;
-  print_string [ Reset; Bold; blue; on_white ] " CREDITS ";
+  print_string [ Reset; Bold; blue; on_white ] "   CREDITS   ";
   new_lines 2;
   print_file "data/menu/credits.txt";
   new_lines 2;
   new_lines ((window_height * 4) - 17);
-  printf [ Blink; black; on_white ] "> %s"
-    (sprintf [ Reset; Bold; black; on_white ] "Back");
-  print_newline ();
+  print_back true;
   flush stdout;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
@@ -211,22 +270,29 @@ and credits () =
 
 (** [settings cursor] displays the settings with the cursor pointing towards
     item number [cursor]. *)
-and settings cursor =
-  print_settings cursor;
+and settings cursor_x cursor_y =
+  print_settings cursor_x cursor_y;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
   | '\n' | ' ' -> (
-      match cursor with
-      | 0 -> settings cursor
-      | 1 -> menu 2
-      | _ -> settings cursor)
+      if cursor_y = List.length setting_names then menu 2
+      else
+        match cursor_x with
+        | 0 ->
+            cur_settings.(cursor_y) <- true;
+            settings cursor_x cursor_y
+        | 1 ->
+            cur_settings.(cursor_y) <- false;
+            settings cursor_x cursor_y
+        | _ -> settings cursor_x cursor_y)
   | 'q' | 'Q' -> quit ()
-  | 's' | 'S' | 'B' -> settings ((cursor + 1) mod List.length settings_items)
-  | 'w' | 'W' | 'A' ->
-      settings
-        (if cursor - 1 < 0 then List.length settings_items - 1 else cursor - 1)
+  | 's' | 'S' | 'B' ->
+      settings cursor_x (min (cursor_y + 1) (List.length setting_names))
+  | 'w' | 'W' | 'A' -> settings cursor_x (max 0 (cursor_y - 1))
+  | 'a' | 'D' -> settings (max 0 (cursor_x - 1)) cursor_y
+  | 'd' | 'C' -> settings (min 1 (cursor_x + 1)) cursor_y
   | 'b' -> menu 2
-  | _ -> settings cursor
+  | _ -> settings cursor_x cursor_y
 
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
@@ -237,7 +303,7 @@ and menu cursor =
   | '\n' | ' ' -> (
       match cursor with
       | 0 -> game_loop ()
-      | 2 -> settings 0
+      | 2 -> settings 0 0
       | 3 -> info ()
       | 4 -> credits ()
       | 5 -> quit ()
