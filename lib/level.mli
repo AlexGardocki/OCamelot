@@ -38,7 +38,7 @@ val get_blocks_pos : t -> Point.t list
 (** [get_blocks_pos lvl] is a list of the positions of all the blocks in [lvl]. *)
 
 val get_enemies : t -> Enemy.t list
-(** [get_enemies lvl] is a list of all the enemies in [lvl]. *)
+(** [get_enemies lvl] returns the list of enemies in the level [lvl]. *)
 
 val get_enemies_pos : t -> Point.t list
 (** [get_enemies_pos lvl] is a list of the positions of all the enemies in
@@ -76,3 +76,15 @@ val width : t -> int
 
 val height : t -> int
 (** [height lvl] is the height of [lvl]. *)
+
+val is_block : t -> Point.t -> bool
+(** [is_block lvl p] returns [true] if there is a block at position [p] in
+    [lvl]. *)
+
+val is_enemy : t -> Point.t -> bool
+(** [is_enemy lvl p] returns [true] if there is an enemy at position [p] in
+    [lvl]. *)
+
+val update_enemies : t -> unit
+(** [update_enemies lvl] updates the positions of all enemies in the level
+    [lvl]. *)

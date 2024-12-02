@@ -20,12 +20,23 @@ let draw_level_string (storage : Level.t) (player : Player.t) window_width
     for current_i = 1 to size do
       for x = start_x to end_x do
         for current_j = 1 to size do
-          if x = Point.x player_pos && y = Point.y player_pos then
-            level_string := !level_string ^ sprintf [ Foreground Green ] "P"
-          else if Level.is_collision storage (Point.of_pair (x, y)) then
-            level_string := !level_string ^ sprintf [ Foreground Red ] "#"
-          else
-            level_string := !level_string ^ sprintf [ Foreground Default ] "."
+          let pos = Point.init x y in
+          let within_enemy =
+            Level.is_enemy storage pos
+            && current_i > (size / 2) - 1
+            && current_i <= (size / 2) + 1
+            && current_j > (size / 2) - 1
+            && current_j <= (size / 2) + 1
+          in
+          let char_to_add =
+            if x = Point.x player_pos && y = Point.y player_pos then
+              sprintf [ Foreground Green ] "P"
+            else if Level.is_block storage pos then
+              sprintf [ Foreground Red ] "#"
+            else if within_enemy then sprintf [ Foreground Yellow ] "W"
+            else sprintf [ Foreground Default ] "."
+          in
+          level_string := !level_string ^ char_to_add
         done
       done;
       level_string := !level_string ^ "\n"

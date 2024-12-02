@@ -46,32 +46,32 @@ let get_row lvl y =
     (fun (pos : Point.t) -> Point.y pos = y)
     (get_blocks_enemies_pos lvl)
 
-let is_collision lvl p =
-  List.filter (( = ) p) (get_blocks_enemies_pos lvl) <> []
-
+let is_block lvl p = List.exists (fun b -> Block.pos b = p) lvl.blocks
+let is_enemy lvl p = List.exists (fun e -> Enemy.pos e = p) lvl.enemies
+let is_collision lvl p = is_block lvl p || is_enemy lvl p
 let add_block lvl block = { lvl with blocks = block :: lvl.blocks }
 let add_enemy lvl enemy = { lvl with enemies = enemy :: lvl.enemies }
 let add_coin lvl coin = { lvl with coins = coin :: lvl.coins }
+
+let update_enemies lvl =
+  List.iter
+    (fun enemy -> Enemy.update enemy lvl.width (is_collision lvl))
+    lvl.enemies
 
 let init path =
   let csv_orig = Csv.load path in
   let csv = ref csv_orig in
   let acc =
-    (* [fst_r n] reads the [n]-th element of the first row of [csv]. *)
     let fst_r = List.nth (List.nth !csv 0) in
     ref
-      (if
-         (* Read dimensions of level if specified *)
-         fst_r 0 |> String.lowercase_ascii = "d"
-       then (
+      (if fst_r 0 |> String.lowercase_ascii = "d" then (
          try
            csv := List.tl !csv;
            empty ~w:(fst_r 1 |> int_of_string) ~h:(fst_r 2 |> int_of_string) ()
          with _ ->
            csv := csv_orig;
            empty ())
-       else (* Default dimensions to 40 by 10 *)
-         empty ())
+       else empty ())
   in
   List.iter
     (fun r ->
@@ -84,7 +84,7 @@ let init path =
             if String.starts_with ~prefix:"B" c then
               acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
             else if String.starts_with ~prefix:"E" c then
-              acc := add_enemy !acc (Enemy.init (Point.of_pair (x, y)) name))
+              acc := add_enemy !acc (Enemy.init (Point.init x y)))
         (List.tl r))
     !csv;
   !acc
