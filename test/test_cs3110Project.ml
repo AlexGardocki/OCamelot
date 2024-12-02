@@ -8,9 +8,8 @@ open Cs3110Project
 (** [lvl_of_lsts blocks enemies] is a level with blocks at the coordinates in
     [blocks] and enemies at the coordinates in [enemies]. *)
 let lvl_of_lsts ?(w = 40) ?(h = 10) blocks enemies =
-  let add_enemy_of_pair lvl a =
-    add_enemy lvl (Enemy.init (Point.of_pair a) ())
-  in
+  let add_enemy_of_pair lvl a = add_enemy lvl (Enemy.init (Point.of_pair a)) in
+
   let add_block_of_pair lvl a =
     add_block lvl (Block.init (Point.of_pair a) "")
   in

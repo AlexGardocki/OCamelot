@@ -41,3 +41,9 @@ let update_player (pos : Point.t ref) lvl input =
       | Input.Left -> move pos (-1) 0 lvl
       | Input.Right -> move pos 1 0 lvl
       | _ -> ())
+
+let update_enemies lvl =
+  let is_collision = Level.is_collision lvl in
+  let level_width = Level.width lvl in
+  let enemies = Level.get_enemies lvl in
+  List.iter (fun enemy -> Enemy.update enemy level_width is_collision) enemies

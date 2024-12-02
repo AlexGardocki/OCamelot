@@ -74,6 +74,7 @@ let rec game_loop () =
   (match Input.parse_input input with
   | Quit -> quit ()
   | x -> Physics.update_player player_pos storage x);
+  Physics.update_enemies storage;
   game_loop ()
 
 (* ===== MENU SCREEN ===== *)
@@ -247,7 +248,13 @@ and menu cursor =
   | 'w' | 'W' | 'A' ->
       menu (if cursor - 1 < 0 then List.length menu_items - 1 else cursor - 1)
   | _ -> menu cursor
+
 (* ===== END OF MENU SCREEN ===== *)
+let () =
+  Random.self_init ();
+  try Lwt_main.run (menu 0) with
+  | End_of_file -> restore_terminal ()
+  | e -> restore_terminal ()
 
 let () =
   try Lwt_main.run (menu 0) with

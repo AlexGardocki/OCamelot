@@ -7,3 +7,7 @@ val end_jump : unit -> unit
 
 val jump_height : int
 (** [jump_height] is the maximum height the player can jump. *)
+
+val update_enemies : Level.t -> unit
+(** [update_enemies lvl] updates the positions of all enemies in the level
+    [lvl]. *)
