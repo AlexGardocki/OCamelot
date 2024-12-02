@@ -102,12 +102,12 @@ let level_gen_test expected path =
 (** [physcics_lvl] is a test level used for physics tests. *)
 let physics_lvl = lvl_of_lsts [ (0, 8); (1, 7); (1, 9); (2, 8) ] []
 
-(** [updated_pos pos lvl input] is the position of the player at [pos] in [lvl]
-    after updating the player with [input] as input.*)
+(** [updated_pos pos lvl input] is the position of a player at [pos] in [lvl]
+    after being updated with [input] as input.*)
 let updated_pos pos lvl input =
-  let output = ref pos in
-  Physics.update_player output physics_lvl Input.Left;
-  !output
+  let player = Player.init pos 0 in
+  Player.update_player player physics_lvl Input.Left;
+  Player.pos player
 
 (** [stationary_test name pos input] tests that the player at [pos] is in the
     same position after being updated with [input] as input. *)
@@ -141,13 +141,13 @@ let inputs_of_ints =
     dimensions of that box after executing the inputs in [inputs]. *)
 let box_test inputs =
   let inputs = inputs_of_ints inputs in
-  let pos = ref (Point.init 5 5) in
-  Physics.end_jump ();
-  List.iter (Physics.update_player pos box_lvl) inputs;
-  Point.x !pos >= 5
-  && Point.x !pos <= 7
-  && Point.y !pos >= 5
-  && Point.y !pos <= 7
+  let player = Player.init (Point.init 5 5) 5 in
+  Player.end_jump player;
+  List.iter (Player.update_player player box_lvl) inputs;
+  let pos = Player.pos player in
+  let x = Point.x pos in
+  let y = Point.y pos in
+  x >= 5 && x <= 7 && y >= 5 && y <= 7
 
 (** [box_tests] test that when a player is in a box of blocks, they cannot leave
     the dimensions of the box. *)
@@ -163,22 +163,23 @@ let staircase_lvl =
     (List.init 20 (fun i -> (i, 29 - i)) @ List.init 19 (fun i -> (i + 1, 29)))
     []
 
-(** [max_jump_test (x, y)] tests that an uninhibited jump starting at [(x, y)]
-    in [staircase_lvl] reaches the max jump height. *)
+(** [max_jump_test (x, y)] tests that an uninhibited jump starting at
+    [(x,
+   y)] in [staircase_lvl] reaches the max jump height. *)
 let max_jump_test (x, y) =
-  let pos = ref (Point.init x y) in
+  let player = Player.init (Point.init x y) 5 in
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
-  Physics.end_jump ();
-  Physics.update_player pos staircase_lvl Input.Jump;
-  if Point.y !pos < !min_y then min_y := Point.y !pos;
+  Player.end_jump player;
+  Player.update_player player staircase_lvl Input.Jump;
+  min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
-  for n = 0 to Physics.jump_height * 2 do
-    Physics.update_player pos staircase_lvl Input.None;
-    if Point.y !pos < !min_y then min_y := Point.y !pos
+  for n = 0 to Player.jump_height player * 2 do
+    Player.update_player player staircase_lvl Input.None;
+    min_y := min !min_y (Point.y (Player.pos player))
   done;
-  "max jump on step " ^ string_of_int x >:: fun _ ->
-  assert_equal (y - Physics.jump_height) !min_y ~printer:string_of_int
+  "jump height on step " ^ string_of_int x >:: fun _ ->
+  assert_equal (y - Player.jump_height player) !min_y ~printer:string_of_int
 
 (** [max_jump_tests] test [max_jump_test] on every step of [staircase_lvl]. *)
 let max_jump_tests = List.init 20 (fun step -> max_jump_test (step, 28 - step))
@@ -186,20 +187,20 @@ let max_jump_tests = List.init 20 (fun step -> max_jump_test (step, 28 - step))
 (** [jump_lim_test block_y] tests that the player cannot jump up through a block
     that is [block_y] blocks above. *)
 let jump_lim_test block_y =
-  let pos = ref (Point.init (2 + block_y) 28) in
+  let player = Player.init (Point.init (2 + block_y) 28) 0 in
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref 28 in
-  Physics.end_jump ();
-  Physics.update_player pos staircase_lvl Input.Jump;
-  if Point.y !pos < !min_y then min_y := Point.y !pos;
+  Player.end_jump player;
+  Player.update_player player staircase_lvl Input.Jump;
+  min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
-  for n = 0 to Physics.jump_height * 2 do
-    Physics.update_player pos staircase_lvl Input.None;
-    if Point.y !pos < !min_y then min_y := Point.y !pos
+  for n = 0 to Player.jump_height player * 2 do
+    Player.update_player player staircase_lvl Input.None;
+    min_y := min !min_y (Point.y (Player.pos player))
   done;
   "jump height with block " ^ string_of_int block_y ^ " above" >:: fun _ ->
   assert_equal
-    (28 - min block_y Physics.jump_height)
+    (28 - min block_y (Player.jump_height player))
     !min_y ~printer:string_of_int
 
 let jump_lim_tests = List.init 10 jump_lim_test
@@ -207,17 +208,17 @@ let jump_lim_tests = List.init 10 jump_lim_test
 (** [fall_test p] tests that a player starting at [p] in [floor_lvl] will end at
     y = 8 after sufficient falling. *)
 let fall_test p =
-  Physics.end_jump ();
-  let pos = ref (Point.of_pair p) in
+  let player = Player.init (Point.of_pair p) 0 in
+  Player.end_jump player;
   for n = 0 to 10 do
-    Physics.update_player pos floor_lvl Input.None
+    Player.update_player player floor_lvl Input.None
   done;
-  Point.y !pos = 8
+  Point.y (Player.pos player) = 8
 
 (** [fall_tests] test that in an empty level with only a floor of blocks, the
     player always falls to ground level no matter their starting position. *)
 let fall_tests =
-  QCheck2.Test.make ~count:1000 ~name:"player falls to ground level"
+  QCheck2.Test.make ~count:1000 ~name:"player falls to ground\n   level"
     ~print:QCheck.Print.(pair int int)
     QCheck2.Gen.(pair (int_bound 20) (int_bound 8))
     fall_test
@@ -225,23 +226,24 @@ let fall_tests =
 (** [no_jump_test (x, y)] tests that a player starting at [(x, y)] in
     [floor_lvl] cannot jump if [y] is less than 8. *)
 let no_jump_test (x, y) =
-  Physics.end_jump ();
+  let player = Player.init (Point.init x y) 0 in
+  Player.end_jump player;
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
-  let pos = ref (Point.init x y) in
-  Physics.update_player pos floor_lvl Input.Jump;
-  if Point.y !pos < !min_y then min_y := Point.y !pos;
+  Player.update_player player floor_lvl Input.Jump;
+  min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
   for n = 0 to 10 do
-    Physics.update_player pos floor_lvl Input.None;
-    if Point.y !pos < !min_y then min_y := Point.y !pos
+    Player.update_player player floor_lvl Input.None;
+    min_y := min !min_y (Point.y (Player.pos player))
   done;
   !min_y = y
 
 (** [no_jump_tests] test that if a player is not on the ground, they cannot
     jump. *)
 let no_jump_tests =
-  QCheck2.Test.make ~count:1000 ~name:"player cannot jump without ground below"
+  QCheck2.Test.make ~count:1000
+    ~name:"player\n   cannot jump without ground below"
     ~print:QCheck.Print.(pair int int)
     QCheck2.Gen.(pair (int_bound 20) (int_bound 7))
     no_jump_test

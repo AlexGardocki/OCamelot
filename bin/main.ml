@@ -5,8 +5,8 @@ open Cs3110Project
 (** [storage] is a default level for testing *)
 let storage = Level.init "data/test.csv"
 
-(** [player_pos] is the player's current position. *)
-let player_pos = ref (Point.init 1 1)
+(** [player] is the current player. *)
+let player = Player.init (Point.init 1 1) 5
 
 let window_width = 20
 let window_height = 10
@@ -65,15 +65,15 @@ let rec game_loop () =
   in
 
   let* () = frame_pause in
-  draw_level storage !player_pos window_width window_height;
-  Printf.printf "X:%i,Y:%i\n" (Point.x !player_pos) (Point.y !player_pos);
+  draw_level storage player window_width window_height;
+  Printf.printf "%s\n" (Point.to_string (Player.pos player));
   print_endline (string_of_int !frames);
   frames := (1 + !frames) mod fps;
   (* [input] is some character if there was input, otherwise [None]. *)
   let* input = Lwt.pick [ input_pause; key_stroke ] in
   (match Input.parse_input input with
   | Quit -> quit ()
-  | x -> Physics.update_player player_pos storage x);
+  | x -> Player.update_player player storage x);
   game_loop ()
 
 (* ===== MENU SCREEN ===== *)
@@ -159,7 +159,9 @@ let setting_names = List.hd settings_csv
 (** [setting_dscriptions] is a list of the descriptions for each setting. *)
 let setting_descriptions = List.nth settings_csv 2
 
+(** [cur_settings] is a list of the setting options selected by the user. *)
 let cur_settings = Array.make (List.length setting_names) false
+
 let () = cur_settings.(0) <- true
 
 (** [button indicator selected cursor text] is a formatted string representing a

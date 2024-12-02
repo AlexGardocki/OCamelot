@@ -1,13 +1,9 @@
 open ANSITerminal
 
-(** [draw_level_string storage player_pos window_width window_height] generates
-    a string representation of game level centered on the players position. 'P'
-    represents the player, '#' represents collision objects, and '.' represents
-    empty spaces. Function displays the viewable area defined by the level's
-    size and the viewable window ([window_width], [window_height]). *)
-let draw_level_string (storage : Level.t) (player_pos : Point.t) window_width
+let draw_level_string (storage : Level.t) (player : Player.t) window_width
     window_height =
   let level_string = ref "" in
+  let player_pos = Player.pos player in
   (* [size] is the size of each block in characters. *)
   let size = 4 in
   let half_window_w = window_width / 2 in
@@ -37,8 +33,7 @@ let draw_level_string (storage : Level.t) (player_pos : Point.t) window_width
   done;
   !level_string
 
-let draw_level storage (player_pos : Point.t) window_width window_height =
+let draw_level storage (player : Player.t) window_width window_height =
   erase Screen;
-  print_string []
-    (draw_level_string storage player_pos window_width window_height);
+  print_string [] (draw_level_string storage player window_width window_height);
   flush stdout
