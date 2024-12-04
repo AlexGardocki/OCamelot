@@ -2,8 +2,13 @@ open Cs3110Project.Display
 open Lwt.Syntax
 open Cs3110Project
 
-(** [storage] is a default level for testing *)
-let storage = Level.init "data/test.csv"
+(** [levels] is an array of the available pre-made levels. *)
+let levels =
+  Array.init 1 (fun i ->
+      Level.init (Printf.sprintf "data/levels/level%i.csv" (i + 1)))
+
+(** [cur_lvl] is the level that is currently loaded. *)
+let cur_lvl = ref (Level.init "data/test.csv")
 
 (** [player] is the current player. *)
 let player = Player.init (Point.init 1 1) 5
@@ -68,9 +73,9 @@ let new_lines num =
 let print_button selected text =
   let open ANSITerminal in
   if selected then
-    printf [ Blink; on_white; black ] "> %s\n\n"
+    printf [ Blink; on_white; black ] "> %s"
       (sprintf [ Reset; Bold; on_white; black ] "%s " text)
-  else printf [ Reset; Bold ] "  %s\n\n" text
+  else printf [ Reset; Bold ] "  %s " text
 
 (** [nav_msg] is instructions on how to navigate the menus. *)
 let nav_msg = "Use `WASD` to navigate the menu. Press `Enter` to select."
@@ -82,7 +87,7 @@ let print_back selected =
   if selected then
     printf [ Blink; black; on_white ] "> %s"
       (sprintf [ Reset; Bold; on_white; black ] "Back ")
-  else printf [ Hidden ] "  %s" (sprintf [ Reset; Bold; white ] "Back");
+  else printf [ Hidden ] "  %s" (sprintf [ Reset; Bold; white ] "Back ");
   print_newline ()
 
 (* Adapted from https://ocaml.org/docs/file-manipulation, lines 12-26, accessed
@@ -137,7 +142,8 @@ let print_menu cursor =
   List.iteri
     (fun num text ->
       spaces ((window_width * 2) - 5);
-      print_button (cursor = num) text)
+      print_button (cursor = num) text;
+      new_lines 2)
     menu_items;
   new_lines ((window_height * 2) - 14);
   spaces ((window_width * 2) - 29);
@@ -234,7 +240,7 @@ let print_settings cursor_x cursor_y =
   List.iteri (print_settings_item cursor_x cursor_y) setting_names;
   new_lines ((window_height * 4) - 11 - (3 * List.length setting_names));
   print_button (cursor_y = List.length setting_names) "Reset Defaults";
-  new_lines 1;
+  new_lines 3;
   if cursor_y < List.length setting_descriptions then
     printf [ Reset; Bold; white ] "Description: %s"
       (sprintf [ Reset; white ] "%s" (List.nth setting_descriptions cursor_y))
@@ -245,6 +251,44 @@ let print_settings cursor_x cursor_y =
   print_back (cursor_y = List.length setting_names + 1);
   flush stdout
 (* ===== END OF SETTINGS ===== *)
+
+(* ===== LEVELS SCREEN ===== *)
+
+(** [levels_screen_cols] is the number of columns of levels to display on the
+    levels screen. *)
+let levels_screen_cols = 3
+
+(** [level_screen_rows] is the number of rows of levels to display on the levels
+    screen. *)
+let levels_screen_rows = 2
+
+(** [print_levels_screen cursor_x cursor_y] prints the levels screen with the
+    item at [cursor_x] and [cursor_y] highlighted.*)
+let print_levels_screen cursor_x cursor_y =
+  let open ANSITerminal in
+  erase Screen;
+  spaces ((2 * window_width) - 6);
+  print_string [ Reset; Bold; blue; on_white ] "   LEVELS   ";
+  new_lines 4;
+  let x_spacing =
+    ((4 * window_width) - (levels_screen_cols * 10)) / (levels_screen_cols + 1)
+  in
+  for y = 0 to levels_screen_rows - 1 do
+    spaces x_spacing;
+    for x = 0 to levels_screen_cols - 1 do
+      let selected = cursor_x = x && cursor_y = y in
+      print_button selected
+        (Printf.sprintf "Level %i" ((y * levels_screen_cols) + x + 1));
+      spaces x_spacing
+    done;
+    new_lines 5
+  done;
+  spaces ((2 * window_width) - 8);
+  print_button (cursor_y = levels_screen_rows) "Level Editor";
+  new_lines 10;
+  print_back (cursor_y = levels_screen_rows + 1)
+
+(* ===== END OF LEVELS SCREEN ===== *)
 
 (** [info] displays basic information about the game and how to play. *)
 let rec info () =
@@ -310,6 +354,35 @@ and settings cursor_x cursor_y =
   | 'b' -> menu 2
   | _ -> settings cursor_x cursor_y
 
+(** [level_screen cursor_x cursor_y] displays the level screen with the cursor
+    pointing towards the item at [cursor_x] and [cursor_y]. *)
+and levels_screen cursor_x cursor_y =
+  print_levels_screen cursor_x cursor_y;
+  let* key_stroke = Lwt_io.(read_char stdin) in
+  match key_stroke with
+  | '\n' | ' ' ->
+      if cursor_y = levels_screen_rows + 1 then
+        (* Back button returns to menu *)
+        menu 1
+      else if cursor_y = levels_screen_rows then
+        (* Level editor *)
+        settings cursor_x cursor_y
+      else (
+        (match 1 + cursor_x + (cursor_y * levels_screen_cols) with
+        | 1 -> (* Load level 1 *) cur_lvl := levels.(1)
+        | 2 -> (* Load level 2 *) ()
+        | _ -> ());
+        game_loop ())
+  | 'q' | 'Q' -> quit ()
+  | 's' | 'S' | 'B' ->
+      levels_screen cursor_x (min (cursor_y + 1) (levels_screen_rows + 1))
+  | 'w' | 'W' | 'A' -> levels_screen cursor_x (max 0 (cursor_y - 1))
+  | 'a' | 'D' -> levels_screen (max 0 (cursor_x - 1)) cursor_y
+  | 'd' | 'C' ->
+      levels_screen (min (cursor_x + 1) (levels_screen_cols - 1)) cursor_y
+  | 'b' -> menu 1
+  | _ -> levels_screen cursor_x cursor_y
+
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
 and menu cursor =
@@ -319,6 +392,7 @@ and menu cursor =
   | '\n' | ' ' -> (
       match cursor with
       | 0 -> game_loop ()
+      | 1 -> levels_screen 0 0
       | 2 -> settings 0 0
       | 3 -> info ()
       | 4 -> credits ()
@@ -346,7 +420,7 @@ and game_loop () =
   in
 
   let* () = frame_pause in
-  draw_level storage player window_width window_height;
+  draw_level !cur_lvl player window_width window_height;
   Printf.printf "%s\n" (Point.to_string (Player.pos player));
   print_endline (string_of_int !frames);
   frames := (1 + !frames) mod fps;
@@ -356,10 +430,11 @@ and game_loop () =
   | Quit -> quit ()
   | Back -> menu 0
   | x ->
-      Player.update_player player storage x;
-      Level.update_enemies storage (Player.pos player);
+      Player.update_player player !cur_lvl x;
+      Level.update_enemies !cur_lvl (Player.pos player);
       game_loop ()
 
+(* Run program *)
 let () =
   Random.self_init ();
   try Lwt_main.run (menu 0) with
