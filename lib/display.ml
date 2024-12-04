@@ -33,7 +33,12 @@ let draw_level_string (storage : Level.t) (player : Player.t) window_width
               sprintf [ Foreground Green ] "P"
             else if Level.is_block storage pos then
               sprintf [ Foreground Red ] "#"
-            else if within_enemy then sprintf [ Foreground Yellow ] "W"
+            else if within_enemy then
+              let rep =
+                Enemy.string_rep
+                  (Level.enemy_at (Point.init x y) (Level.get_enemies storage))
+              in
+              sprintf [ Foreground Yellow ] "%s" rep
             else sprintf [ Foreground Default ] "."
           in
           level_string := !level_string ^ char_to_add
@@ -47,4 +52,5 @@ let draw_level_string (storage : Level.t) (player : Player.t) window_width
 let draw_level storage (player : Player.t) window_width window_height =
   erase Screen;
   print_string [] (draw_level_string storage player window_width window_height);
+
   flush stdout
