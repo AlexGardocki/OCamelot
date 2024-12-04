@@ -96,34 +96,39 @@ let update_enemies lvl player_pos =
 
 let init path =
   let csv_orig = Csv.load path in
-  let csv = ref csv_orig in
-  let acc =
-    let fst_r = List.nth (List.nth !csv 0) in
-    ref
-      (if fst_r 0 |> String.lowercase_ascii = "d" then (
-         try
-           csv := List.tl !csv;
-           empty ~w:(fst_r 1 |> int_of_string) ~h:(fst_r 2 |> int_of_string) ()
-         with _ ->
-           csv := csv_orig;
-           empty ())
-       else empty ())
-  in
-  List.iter
-    (fun r ->
-      let y = int_of_string (List.nth r 0) in
-      List.iteri
-        (fun x c ->
-          if String.trim c = "" then ()
-          else
-            let name = String.sub c 1 (String.length c - 1) |> String.trim in
-            if String.starts_with ~prefix:"B" c then
-              acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
-            else if String.starts_with ~prefix:"E" c then
-              acc := add_enemy !acc (Enemy.init (Point.init x y)))
-        (List.tl r))
-    !csv;
-  !acc
+  if csv_orig = [] then empty ()
+  else
+    let csv = ref csv_orig in
+    let acc =
+      let fst_r = List.nth (List.nth !csv 0) in
+      ref
+        (if fst_r 0 |> String.lowercase_ascii = "d" then (
+           try
+             csv := List.tl !csv;
+             empty
+               ~w:(fst_r 1 |> int_of_string)
+               ~h:(fst_r 2 |> int_of_string)
+               ()
+           with _ ->
+             csv := csv_orig;
+             empty ())
+         else empty ())
+    in
+    List.iter
+      (fun r ->
+        let y = int_of_string (List.nth r 0) in
+        List.iteri
+          (fun x c ->
+            if String.trim c = "" then ()
+            else
+              let name = String.sub c 1 (String.length c - 1) |> String.trim in
+              if String.starts_with ~prefix:"B" c then
+                acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
+              else if String.starts_with ~prefix:"E" c then
+                acc := add_enemy !acc (Enemy.init (Point.init x y)))
+          (List.tl r))
+      !csv;
+    !acc
 
 let to_string lvl =
   let f to_string = List.fold_left (fun acc a -> acc ^ "\n" ^ to_string a) "" in
