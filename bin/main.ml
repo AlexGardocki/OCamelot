@@ -9,7 +9,7 @@ let storage = Level.init "data/test.csv"
 let player = Player.init (Point.init 1 1) 5
 
 let window_width = 20
-let window_height = 10
+let window_height = 12
 
 (* ===== I/O ===== *)
 (* Adapted from
