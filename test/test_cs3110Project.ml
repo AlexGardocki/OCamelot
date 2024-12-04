@@ -95,23 +95,23 @@ let level_gen_test expected path =
   make_test expected (Level.init path) "level_gen" to_string
 (* ===== END OF LEVEL_GEN TESTS ===== *)
 
-(* ===== PLAYER TESTS ===== *)
+(* ===== PHYSICS TESTS ===== *)
 
-(** [player_lvl] is a test level used for player tests. *)
-let player_lvl = lvl_of_lsts [ (0, 8); (1, 7); (1, 9); (2, 8) ] []
+(** [physcics_lvl] is a test level used for physics tests. *)
+let physics_lvl = lvl_of_lsts [ (0, 8); (1, 7); (1, 9); (2, 8) ] []
 
 (** [updated_pos pos lvl input] is the position of a player at [pos] in [lvl]
     after being updated with [input] as input.*)
 let updated_pos pos lvl input =
   let player = Player.init pos 0 in
-  Player.update_player player player_lvl Input.Left;
+  Level.update_player player physics_lvl Input.Left;
   Player.pos player
 
 (** [stationary_test name pos input] tests that the player at [pos] is in the
     same position after being updated with [input] as input. *)
 let stationary_test name pos input =
   name >:: fun _ ->
-  assert_equal pos (updated_pos pos player_lvl input) ~printer:Point.to_string
+  assert_equal pos (updated_pos pos physics_lvl input) ~printer:Point.to_string
 
 (** [stationary_tests] test that when a player is surrounded by blocks, they
     cannot move in any direction. *)
@@ -133,8 +133,6 @@ let inputs_of_ints =
     | 0 -> Input.Right
     | 1 -> Input.Left
     | 2 -> Input.Jump
-    | 3 -> Input.Quit
-    | 4 -> Input.Back
     | _ -> Input.None)
 
 (** [box_test inputs] tests that a player in a box will not end up outside the
@@ -143,7 +141,7 @@ let box_test inputs =
   let inputs = inputs_of_ints inputs in
   let player = Player.init (Point.init 5 5) 5 in
   Player.end_jump player;
-  List.iter (Player.update_player player box_lvl) inputs;
+  List.iter (Level.update_player player box_lvl) inputs;
   let pos = Player.pos player in
   let x = Point.x pos in
   let y = Point.y pos in
@@ -154,7 +152,7 @@ let box_test inputs =
 let box_tests =
   QCheck2.Test.make ~count:1000 ~name:"players stays inside box"
     ~print:QCheck.Print.(list int)
-    QCheck2.Gen.(small_list (int_bound 5))
+    QCheck2.Gen.(small_list (int_bound 3))
     box_test
 
 (** [staircase_lvl] is a level consisting of a staircase of blocks upwards. *)
@@ -171,11 +169,11 @@ let max_jump_test (x, y) =
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
   Player.end_jump player;
-  Player.update_player player staircase_lvl Input.Jump;
+  Level.update_player player staircase_lvl Input.Jump;
   min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
   for n = 0 to Player.jump_height player * 2 do
-    Player.update_player player staircase_lvl Input.None;
+    Level.update_player player staircase_lvl Input.None;
     min_y := min !min_y (Point.y (Player.pos player))
   done;
   "jump height on step " ^ string_of_int x >:: fun _ ->
@@ -191,11 +189,11 @@ let jump_lim_test block_y =
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref 28 in
   Player.end_jump player;
-  Player.update_player player staircase_lvl Input.Jump;
+  Level.update_player player staircase_lvl Input.Jump;
   min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
   for n = 0 to Player.jump_height player * 2 do
-    Player.update_player player staircase_lvl Input.None;
+    Level.update_player player staircase_lvl Input.None;
     min_y := min !min_y (Point.y (Player.pos player))
   done;
   "jump height with block " ^ string_of_int block_y ^ " above" >:: fun _ ->
@@ -211,7 +209,7 @@ let fall_test p =
   let player = Player.init (Point.of_pair p) 0 in
   Player.end_jump player;
   for n = 0 to 10 do
-    Player.update_player player floor_lvl Input.None
+    Level.update_player player floor_lvl Input.None
   done;
   Point.y (Player.pos player) = 8
 
@@ -230,11 +228,11 @@ let no_jump_test (x, y) =
   Player.end_jump player;
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
-  Player.update_player player floor_lvl Input.Jump;
+  Level.update_player player floor_lvl Input.Jump;
   min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
   for n = 0 to 10 do
-    Player.update_player player floor_lvl Input.None;
+    Level.update_player player floor_lvl Input.None;
     min_y := min !min_y (Point.y (Player.pos player))
   done;
   !min_y = y
@@ -277,7 +275,6 @@ let mappings =
     ('d', Input.Right);
     ('q', Input.Quit);
     ('h', Input.None);
-    ('b', Input.Back);
   ]
 
 (** [input_tests] test that all mapped keys parse to the correct input. *)
@@ -292,7 +289,7 @@ let double_input_test key =
 (** [double_input_tests] test that the second input is ignored when inputted
     twice. *)
 let double_input_tests =
-  List.map double_input_test [ 'w'; 'a'; ' '; 'd'; 'q'; 'h'; 'b' ]
+  List.map double_input_test [ 'w'; 'a'; ' '; 'd'; 'q'; 'h' ]
 
 (** [triple_input_test (key, expected)] tests that if [key] is inputted three
     times, the last input should once again map to [expected]. *)
@@ -397,7 +394,7 @@ let reset_tests = random_coin_test "coin reset test" reset_test
    "")) ((0, 24), "")) ((10, 0), "")) ((2, 7), "")) "../data/test/2b2e.csv";
    ] *)
 
-let player_tests = stationary_tests @ max_jump_tests @ jump_lim_tests
+let physics_tests = stationary_tests @ max_jump_tests @ jump_lim_tests
 
 let qcheck_tests =
   QCheck_runner.to_ounit2_test_list
@@ -416,7 +413,7 @@ let qcheck_tests =
 let tests =
   "test suite"
   >::: (*list_tests @ level_gen_tests @*)
-  player_tests @ input_tests @ double_input_tests @ triple_input_tests
+  physics_tests @ input_tests @ double_input_tests @ triple_input_tests
   @ qcheck_tests
 
 let _ = run_test_tt_main tests

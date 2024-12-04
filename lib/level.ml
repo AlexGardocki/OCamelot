@@ -74,6 +74,37 @@ let rec remove_index index enemy_list =
   | h :: t -> if index = 0 then t else h :: remove_index (index - 1) t
   | _ -> []
 
+(** [move player dx dy lvl] changes the position of the player [player] in [lvl]
+    by [dx] in the x direction and [dy] in the y direction if the new position
+    is open. *)
+let move player dx dy lvl =
+  let new_pos =
+    Point.bound
+      (Point.translate (Player.pos player) dx dy)
+      (0, width lvl - 1)
+      (0, height lvl - 1)
+  in
+  if not (is_collision lvl new_pos) then Player.set_pos player new_pos
+
+let update_player player lvl input =
+  (* [on_ground] is [true] if the player at [pos] in [lvl] has a block beneath
+     them, otherwise [false]. *)
+  let on_ground = is_collision lvl (Point.translate (Player.pos player) 0 1) in
+  if Player.jump_diff player < Player.jump_height player then (
+    Player.set_jump_diff player (Player.jump_diff player + 1);
+    (* negative-y is the upwards direction *)
+    move player 0 (-1) lvl)
+  else if on_ground then Player.end_jump player
+  else move player 0 1 lvl;
+  match input with
+  | Input.Jump ->
+      if on_ground then (
+        Player.set_jump_diff player 1;
+        move player 0 (-1) lvl)
+  | Input.Left -> move player (-1) 0 lvl
+  | Input.Right -> move player 1 0 lvl
+  | _ -> ()
+
 let update_enemies lvl player_pos =
   List.iter
     (fun enemy ->

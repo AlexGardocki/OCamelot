@@ -2,11 +2,6 @@ open Cs3110Project.Display
 open Lwt.Syntax
 open Cs3110Project
 
-(** [levels] is an array of the available pre-made levels. *)
-let levels =
-  Array.init 1 (fun i ->
-      Level.init (Printf.sprintf "data/levels/level%i.csv" (i + 1)))
-
 (** [cur_lvl] is the level that is currently loaded. *)
 let cur_lvl = ref (Level.init "data/test.csv")
 
@@ -366,13 +361,15 @@ and levels_screen cursor_x cursor_y =
         menu 1
       else if cursor_y = levels_screen_rows then
         (* Level editor *)
-        settings cursor_x cursor_y
-      else (
-        (match 1 + cursor_x + (cursor_y * levels_screen_cols) with
-        | 1 -> (* Load level 1 *) cur_lvl := levels.(1)
-        | 2 -> (* Load level 2 *) ()
-        | _ -> ());
-        game_loop ())
+        levels_screen cursor_x cursor_y
+      else
+        let level_num = 1 + cursor_x + (cursor_y * levels_screen_cols) in
+        (* Only level 1 is currently implemented *)
+        if level_num = 1 then (
+          cur_lvl :=
+            Level.init (Printf.sprintf "data/levels/level%i.csv" level_num);
+          Player.set_pos player (Point.init 1 1));
+        game_loop ()
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->
       levels_screen cursor_x (min (cursor_y + 1) (levels_screen_rows + 1))
@@ -430,7 +427,7 @@ and game_loop () =
   | Quit -> quit ()
   | Back -> menu 0
   | x ->
-      Player.update_player player !cur_lvl x;
+      Level.update_player player !cur_lvl x;
       Level.update_enemies !cur_lvl (Player.pos player);
       game_loop ()
 
