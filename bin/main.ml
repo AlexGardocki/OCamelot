@@ -49,7 +49,6 @@ let quit () =
   restore_terminal ();
   exit 0
 
-<<<<<<< HEAD
 (** [game_loop] is the main game loop that occurs every frame. *)
 let rec game_loop () =
   (* Waiting to draw next frame *)
@@ -79,9 +78,6 @@ let rec game_loop () =
   game_loop ()
 
 (* ===== MENU SCREEN ===== *)
-=======
-(* ===== MENU HELPERS ===== *)
->>>>>>> 86bafc381cbfc9d0a814b555af9209c6bd7a925f
 
 (** [spaces num] prints [num] spaces. *)
 let spaces num =
@@ -388,7 +384,7 @@ and game_loop () =
   | Quit -> quit ()
   | Back -> menu 0
   | x ->
-      Player.update_player player storage x;
+      Level.update_player player storage x;
       Level.update_enemies storage (Player.pos player);
       game_loop ()
 
