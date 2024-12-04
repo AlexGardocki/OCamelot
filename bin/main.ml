@@ -8,8 +8,11 @@ let cur_lvl = ref (Level.init "data/test.csv")
 (** [player] is the current player. *)
 let player = Player.init (Point.init 1 1) 5
 
+(** [window_width] is the width of the displayed window. *)
 let window_width = 20
-let window_height = 10
+
+(** [window_height] is the height of the displayed window. *)
+let window_height = 12
 
 (* ===== I/O ===== *)
 (* Adapted from
@@ -136,11 +139,11 @@ let print_menu cursor =
   new_lines 2;
   List.iteri
     (fun num text ->
-      spaces ((window_width * 2) - 5);
+      spaces ((window_width * 2) - 7);
       print_button (cursor = num) text;
       new_lines 2)
     menu_items;
-  new_lines ((window_height * 2) - 14);
+  new_lines ((window_height * 2) - 16);
   spaces ((window_width * 2) - 29);
   print_string [ Reset; white ] nav_msg;
   print_newline ();
@@ -233,7 +236,7 @@ let print_settings cursor_x cursor_y =
   print_string [ Reset; white ] nav_msg;
   new_lines 2;
   List.iteri (print_settings_item cursor_x cursor_y) setting_names;
-  new_lines ((window_height * 4) - 11 - (3 * List.length setting_names));
+  new_lines ((window_height * 4) - 13 - (3 * List.length setting_names));
   print_button (cursor_y = List.length setting_names) "Reset Defaults";
   new_lines 3;
   if cursor_y < List.length setting_descriptions then
@@ -280,7 +283,7 @@ let print_levels_screen cursor_x cursor_y =
   done;
   spaces ((2 * window_width) - 8);
   print_button (cursor_y = levels_screen_rows) "Level Editor";
-  new_lines 10;
+  new_lines 12;
   print_back (cursor_y = levels_screen_rows + 1)
 
 (* ===== END OF LEVELS SCREEN ===== *)
@@ -293,7 +296,7 @@ let rec info () =
   new_lines 2;
   print_file "data/menu/info.txt";
   new_lines 2;
-  new_lines ((window_height * 4) - 9);
+  new_lines ((window_height * 4) - 11);
   print_back true;
   flush stdout;
   let* key_stroke = Lwt_io.(read_char stdin) in
@@ -310,7 +313,7 @@ and credits () =
   new_lines 2;
   print_file "data/menu/credits.txt";
   new_lines 2;
-  new_lines ((window_height * 4) - 17);
+  new_lines ((window_height * 4) - 19);
   print_back true;
   flush stdout;
   let* key_stroke = Lwt_io.(read_char stdin) in
