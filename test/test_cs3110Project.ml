@@ -95,23 +95,23 @@ let level_gen_test expected path =
   make_test expected (Level.init path) "level_gen" to_string
 (* ===== END OF LEVEL_GEN TESTS ===== *)
 
-(* ===== PHYSICS TESTS ===== *)
+(* ===== PLAYER TESTS ===== *)
 
-(** [physcics_lvl] is a test level used for physics tests. *)
-let physics_lvl = lvl_of_lsts [ (0, 8); (1, 7); (1, 9); (2, 8) ] []
+(** [player_lvl] is a test level used for player tests. *)
+let player_lvl = lvl_of_lsts [ (0, 8); (1, 7); (1, 9); (2, 8) ] []
 
 (** [updated_pos pos lvl input] is the position of a player at [pos] in [lvl]
     after being updated with [input] as input.*)
 let updated_pos pos lvl input =
   let player = Player.init pos 0 in
-  Player.update_player player physics_lvl Input.Left;
+  Player.update_player player player_lvl Input.Left;
   Player.pos player
 
 (** [stationary_test name pos input] tests that the player at [pos] is in the
     same position after being updated with [input] as input. *)
 let stationary_test name pos input =
   name >:: fun _ ->
-  assert_equal pos (updated_pos pos physics_lvl input) ~printer:Point.to_string
+  assert_equal pos (updated_pos pos player_lvl input) ~printer:Point.to_string
 
 (** [stationary_tests] test that when a player is surrounded by blocks, they
     cannot move in any direction. *)
@@ -133,6 +133,8 @@ let inputs_of_ints =
     | 0 -> Input.Right
     | 1 -> Input.Left
     | 2 -> Input.Jump
+    | 3 -> Input.Quit
+    | 4 -> Input.Back
     | _ -> Input.None)
 
 (** [box_test inputs] tests that a player in a box will not end up outside the
@@ -152,7 +154,7 @@ let box_test inputs =
 let box_tests =
   QCheck2.Test.make ~count:1000 ~name:"players stays inside box"
     ~print:QCheck.Print.(list int)
-    QCheck2.Gen.(small_list (int_bound 3))
+    QCheck2.Gen.(small_list (int_bound 5))
     box_test
 
 (** [staircase_lvl] is a level consisting of a staircase of blocks upwards. *)
@@ -275,6 +277,7 @@ let mappings =
     ('d', Input.Right);
     ('q', Input.Quit);
     ('h', Input.None);
+    ('b', Input.Back);
   ]
 
 (** [input_tests] test that all mapped keys parse to the correct input. *)
@@ -289,7 +292,7 @@ let double_input_test key =
 (** [double_input_tests] test that the second input is ignored when inputted
     twice. *)
 let double_input_tests =
-  List.map double_input_test [ 'w'; 'a'; ' '; 'd'; 'q'; 'h' ]
+  List.map double_input_test [ 'w'; 'a'; ' '; 'd'; 'q'; 'h'; 'b' ]
 
 (** [triple_input_test (key, expected)] tests that if [key] is inputted three
     times, the last input should once again map to [expected]. *)
@@ -394,7 +397,7 @@ let reset_tests = random_coin_test "coin reset test" reset_test
    "")) ((0, 24), "")) ((10, 0), "")) ((2, 7), "")) "../data/test/2b2e.csv";
    ] *)
 
-let physics_tests = stationary_tests @ max_jump_tests @ jump_lim_tests
+let player_tests = stationary_tests @ max_jump_tests @ jump_lim_tests
 
 let qcheck_tests =
   QCheck_runner.to_ounit2_test_list
@@ -413,7 +416,7 @@ let qcheck_tests =
 let tests =
   "test suite"
   >::: (*list_tests @ level_gen_tests @*)
-  physics_tests @ input_tests @ double_input_tests @ triple_input_tests
+  player_tests @ input_tests @ double_input_tests @ triple_input_tests
   @ qcheck_tests
 
 let _ = run_test_tt_main tests
