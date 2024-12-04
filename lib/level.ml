@@ -1,6 +1,8 @@
+Random.self_init ()
+
 type t = {
   blocks : Block.t list;
-  enemies : Enemy.t list;
+  mutable enemies : Enemy.t list;
   coins : Coin.t list;
   width : int;
   height : int;
@@ -49,13 +51,47 @@ let get_row lvl y =
 let is_block lvl p = List.exists (fun b -> Block.pos b = p) lvl.blocks
 let is_enemy lvl p = List.exists (fun e -> Enemy.pos e = p) lvl.enemies
 let is_collision lvl p = is_block lvl p || is_enemy lvl p
+
+let is_collision_enemy lvl player_pos p =
+  is_block lvl p || is_enemy lvl p || player_pos = p
+
 let add_block lvl block = { lvl with blocks = block :: lvl.blocks }
 let add_enemy lvl enemy = { lvl with enemies = enemy :: lvl.enemies }
 let add_coin lvl coin = { lvl with coins = coin :: lvl.coins }
 
-let update_enemies lvl =
+let rec enemy_at pos enemy_list =
+  match enemy_list with
+  | [ h ] -> h
+  | h :: t -> if Enemy.pos h = pos then h else enemy_at pos t
+  | _ -> raise (Failure "Not Found")
+
+(**[remove_index index enemy_list] is a helper function that takes a list
+   [enemy_list] and returns that same list with element at index [index] 
+   removed. Raises [IOB] if index is out of bounds]*)
+let rec remove_index index enemy_list =
+  match enemy_list with
+  | [ h ] -> if index = 0 then [] else raise (Failure "IOB")
+  | h :: t -> if index = 0 then t else h :: remove_index (index - 1) t
+  | _ -> []
+
+let update_enemies lvl player_pos =
   List.iter
-    (fun enemy -> Enemy.update enemy lvl.width (is_collision lvl))
+    (fun enemy ->
+      let enemy_pos = Enemy.pos enemy in
+      if Enemy.shoots_projectiles enemy && Random.int 100 < 2 then
+        lvl.enemies <-
+          Enemy.init_projectile
+            (Point.init
+               (Point.x enemy_pos + (2 * Enemy.dir enemy))
+               (Point.y enemy_pos))
+            (Enemy.dir enemy)
+          :: lvl.enemies)
+    lvl.enemies;
+  List.iteri
+    (fun i enemy ->
+      if not (Enemy.is_alive enemy) then
+        lvl.enemies <- remove_index i lvl.enemies
+      else Enemy.update enemy lvl.width (is_collision_enemy lvl player_pos))
     lvl.enemies
 
 let init path =

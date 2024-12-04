@@ -74,7 +74,7 @@ let rec game_loop () =
   (match Input.parse_input input with
   | Quit -> quit ()
   | x -> Player.update_player player storage x);
-  Level.update_enemies storage;
+  Level.update_enemies storage (Player.pos player);
   game_loop ()
 
 (* ===== MENU SCREEN ===== *)

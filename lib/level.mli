@@ -68,6 +68,10 @@ val add_enemy : t -> Enemy.t -> t
 val add_coin : t -> Coin.t -> t
 (** [add_coin lvl coin] is [lvl] with the added coin [coin]. *)
 
+val enemy_at :Point.t -> Enemy.t list -> Enemy.t
+(** [enemy_at pos enemy_list] returns the enemy from [enemy_list] at board
+    position [pos]. Raises [Not Found] if enemy is non-existent*)
+
 val to_string : t -> string
 (** [to_string lvl] is a string representation of [lvl]. *)
 
@@ -85,6 +89,6 @@ val is_enemy : t -> Point.t -> bool
 (** [is_enemy lvl p] returns [true] if there is an enemy at position [p] in
     [lvl]. *)
 
-val update_enemies : t -> unit
+val update_enemies : t -> Point.t -> unit
 (** [update_enemies lvl] updates the positions of all enemies in the level
     [lvl]. *)
