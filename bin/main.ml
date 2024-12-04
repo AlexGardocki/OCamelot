@@ -49,6 +49,7 @@ let quit () =
   restore_terminal ();
   exit 0
 
+<<<<<<< HEAD
 (** [game_loop] is the main game loop that occurs every frame. *)
 let rec game_loop () =
   (* Waiting to draw next frame *)
@@ -78,6 +79,9 @@ let rec game_loop () =
   game_loop ()
 
 (* ===== MENU SCREEN ===== *)
+=======
+(* ===== MENU HELPERS ===== *)
+>>>>>>> 86bafc381cbfc9d0a814b555af9209c6bd7a925f
 
 (** [spaces num] prints [num] spaces. *)
 let spaces num =
@@ -91,14 +95,49 @@ let new_lines num =
     print_newline ()
   done
 
-(** [print_button cursor num text] prints [text] as item number [num], and
-    indicates if [cursor] is equal to [num] by highlighting the item. *)
-let print_button cursor num text =
+(** [print_button selected text] prints [text] and highlights it if [selected]
+    is [true]. *)
+let print_button selected text =
   let open ANSITerminal in
-  if num = cursor then
+  if selected then
     printf [ Blink; on_white; black ] "> %s\n\n"
       (sprintf [ Reset; Bold; on_white; black ] "%s " text)
   else printf [ Reset; Bold ] "  %s\n\n" text
+
+(** [nav_msg] is instructions on how to navigate the menus. *)
+let nav_msg = "Use `WASD` to navigate the menu. Press `Enter` to select."
+
+(** [print_back] prints the back button. If [selected] is [true], the button
+    will be highlighted. *)
+let print_back selected =
+  let open ANSITerminal in
+  if selected then
+    printf [ Blink; black; on_white ] "> %s"
+      (sprintf [ Reset; Bold; on_white; black ] "Back ")
+  else printf [ Hidden ] "  %s" (sprintf [ Reset; Bold; white ] "Back");
+  print_newline ()
+
+(* Adapted from https://ocaml.org/docs/file-manipulation, lines 12-26, accessed
+   11/30/2024 *)
+
+(** [print_file path] prints the entirety of the file located at [path]. *)
+let print_file path =
+  let input = open_in path in
+  let rec print_file_aux () =
+    try
+      print_endline (input_line input);
+      print_file_aux ()
+    with
+    | End_of_file -> close_in_noerr input
+    | _ ->
+        close_in_noerr input;
+        print_endline ("Error reading from file " ^ path)
+  in
+  print_file_aux ()
+
+(* ===== END OF MENU HELPERS ===== *)
+
+(* ===== MAIN MENU ===== *)
 
 (** [menu_items] is the list of labels for the menu items. *)
 let menu_items = [ "Start"; "Levels"; "Settings"; "Info"; "Credits"; "Quit" ]
@@ -113,9 +152,6 @@ let title =
     "#  #  #     #  #  #    #  #     #     #  #    #  ";
     "####  ####  #  #  #    #  ####  ####  ####    #  ";
   ]
-
-(** [nav_msg] is instructions on how to navigate the menus. *)
-let nav_msg = "Use `WASD` to navigate the menu. Press `Enter` to select."
 
 (** [print_menu cursor] prints the menu screen with item number [cursor]
     selected. *)
@@ -133,7 +169,7 @@ let print_menu cursor =
   List.iteri
     (fun num text ->
       spaces ((window_width * 2) - 5);
-      print_button cursor num text)
+      print_button (cursor = num) text)
     menu_items;
   new_lines ((window_height * 2) - 14);
   spaces ((window_width * 2) - 29);
@@ -141,15 +177,9 @@ let print_menu cursor =
   print_newline ();
   flush stdout
 
-(** [print_back] prints the back button. If [selected] is [true], the button
-    will be highlighted. *)
-let print_back selected =
-  let open ANSITerminal in
-  if selected then
-    printf [ Blink; black; on_white ] "> %s"
-      (sprintf [ Reset; Bold; on_white; black ] "Back ")
-  else printf [ Hidden ] "  %s" (sprintf [ Reset; Bold; white ] "Back");
-  print_newline ()
+(* ===== END OF MAIN MENU ===== *)
+
+(* ===== SETTINGS ===== *)
 
 (** [settings_csv] is a csv describing all game settings. The first row is the
     names of all settings. The second row contains the default for each setting.
@@ -224,21 +254,6 @@ let print_settings_item cursor_x cursor_y num text =
           (not cur_settings.(num))
           (cursor_x = 1) "OFF"))
 
-(** [print_file path] prints the entirety of the file located at [path]. *)
-let print_file path =
-  let ic = open_in path in
-  let rec print_file_aux () =
-    try
-      print_endline (input_line ic);
-      print_file_aux ()
-    with
-    | End_of_file -> close_in_noerr ic
-    | _ ->
-        close_in_noerr ic;
-        print_endline ("Error reading from file " ^ path)
-  in
-  print_file_aux ()
-
 (** [print_settings cursor] prints the settings screen with item number [cursor]
     selected. *)
 let print_settings cursor_x cursor_y =
@@ -250,7 +265,7 @@ let print_settings cursor_x cursor_y =
   new_lines 2;
   List.iteri (print_settings_item cursor_x cursor_y) setting_names;
   new_lines ((window_height * 4) - 11 - (3 * List.length setting_names));
-  print_button cursor_y (List.length setting_names) "Reset Defaults";
+  print_button (cursor_y = List.length setting_names) "Reset Defaults";
   new_lines 1;
   if cursor_y < List.length setting_descriptions then
     printf [ Reset; Bold; white ] "Description: %s"
@@ -261,6 +276,7 @@ let print_settings cursor_x cursor_y =
   new_lines 4;
   print_back (cursor_y = List.length setting_names + 1);
   flush stdout
+(* ===== END OF SETTINGS ===== *)
 
 (** [info] displays basic information about the game and how to play. *)
 let rec info () =
@@ -270,7 +286,7 @@ let rec info () =
   new_lines 2;
   print_file "data/menu/info.txt";
   new_lines 2;
-  new_lines ((window_height * 4) - 8);
+  new_lines ((window_height * 4) - 9);
   print_back true;
   flush stdout;
   let* key_stroke = Lwt_io.(read_char stdin) in
@@ -346,7 +362,36 @@ and menu cursor =
       menu (if cursor - 1 < 0 then List.length menu_items - 1 else cursor - 1)
   | _ -> menu cursor
 
-(* ===== END OF MENU SCREEN ===== *)
+(** [game_loop ()] steps forward the main game loop that occurs every frame. *)
+and game_loop () =
+  (* Waiting to draw next frame *)
+  let frame_pause = Lwt_unix.sleep frame_time in
+  (* Waiting for user input *)
+  let input_pause =
+    let* () = Lwt_unix.sleep frame_time in
+    Lwt.return None
+  in
+  (* [key_stroke] is the user's input keystroke, if any *)
+  let key_stroke =
+    let* x = Lwt_io.(read_char stdin) in
+    Lwt.return (Some x)
+  in
+
+  let* () = frame_pause in
+  draw_level storage player window_width window_height;
+  Printf.printf "%s\n" (Point.to_string (Player.pos player));
+  print_endline (string_of_int !frames);
+  frames := (1 + !frames) mod fps;
+  (* [input] is some character if there was input, otherwise [None]. *)
+  let* input = Lwt.pick [ input_pause; key_stroke ] in
+  match Input.parse_input input with
+  | Quit -> quit ()
+  | Back -> menu 0
+  | x ->
+      Player.update_player player storage x;
+      Level.update_enemies storage (Player.pos player);
+      game_loop ()
+
 let () =
   Random.self_init ();
   try Lwt_main.run (menu 0) with

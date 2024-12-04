@@ -3,6 +3,7 @@ type input =
   | Left
   | Right
   | Quit
+  | Back
   | None
 
 let last = ref (None : input)
@@ -11,6 +12,7 @@ let parse_input (key : char option) =
   let out =
     match key with
     | Some 'q' -> Quit
+    | Some 'b' -> Back
     | Some 'w' | Some ' ' -> Jump
     | Some 'a' -> Left
     | Some 'd' -> Right
@@ -28,4 +30,5 @@ let to_string = function
   | Left -> "left"
   | Right -> "right"
   | Quit -> "quit"
+  | Back -> "back"
   | None -> "none"
