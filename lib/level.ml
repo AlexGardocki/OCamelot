@@ -51,10 +51,6 @@ let get_row lvl y =
 let is_block lvl p = List.exists (fun b -> Block.pos b = p) lvl.blocks
 let is_enemy lvl p = List.exists (fun e -> Enemy.pos e = p) lvl.enemies
 let is_collision lvl p = is_block lvl p || is_enemy lvl p
-
-let is_collision_enemy lvl player_pos p =
-  is_block lvl p || is_enemy lvl p || player_pos = p
-
 let add_block lvl block = { lvl with blocks = block :: lvl.blocks }
 let add_enemy lvl enemy = { lvl with enemies = enemy :: lvl.enemies }
 let add_coin lvl coin = { lvl with coins = coin :: lvl.coins }
@@ -101,11 +97,17 @@ let update_player player lvl input =
       if on_ground then (
         Player.set_jump_diff player 1;
         move player 0 (-1) lvl)
-  | Input.Left -> move player (-1) 0 lvl
-  | Input.Right -> move player 1 0 lvl
-  | _ -> ()
+  | Input.Left ->
+      if is_enemy lvl (Point.translate (Player.pos player) (-1) 0) then
+        raise (Failure "Died")
+      else move player (-1) 0 lvl
+  | Input.Right ->
+      if is_enemy lvl (Point.translate (Player.pos player) 1 0) then
+        raise (Failure "Died")
+      else move player 1 0 lvl
+  | _ -> if is_enemy lvl (Player.pos player) then raise (Failure "Died") else ()
 
-let update_enemies lvl player_pos =
+let update_enemies lvl player =
   List.iter
     (fun enemy ->
       let enemy_pos = Enemy.pos enemy in
@@ -122,7 +124,7 @@ let update_enemies lvl player_pos =
     (fun i enemy ->
       if not (Enemy.is_alive enemy) then
         lvl.enemies <- remove_index i lvl.enemies
-      else Enemy.update enemy lvl.width (is_collision_enemy lvl player_pos))
+      else Enemy.update enemy lvl.width (is_collision lvl) (Player.pos player))
     lvl.enemies
 
 let init path =

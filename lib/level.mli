@@ -93,6 +93,6 @@ val is_enemy : t -> Point.t -> bool
 (** [is_enemy lvl p] returns [true] if there is an enemy at position [p] in
     [lvl]. *)
 
-val update_enemies : t -> Point.t -> unit
+val update_enemies : t -> Player.t -> unit
 (** [update_enemies lvl] updates the positions of all enemies in the level
     [lvl]. *)

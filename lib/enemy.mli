@@ -29,8 +29,9 @@ val shoots_projectiles : t -> bool
 (** [shoots_projectiles t] returns true if an enemy [t] shoots a projectile or 
     not*)
 
-val update : t -> int -> (Point.t -> bool) -> unit
-(** [update t level_width is_collision] updates the enemy [t], moving it
+val update : t -> int -> (Point.t -> bool) -> Point.t -> unit
+(** [update t level_width is_collision player_pos] updates the enemy [t], moving it
     randomly forward or backward by 2 units every other frame. [level_width] is
     the width of the level, and [is_collision] is a function that checks for
-    collisions at a given position. *)
+    collisions at a given position. [player_pos] is included for enemy
+    death calculation. *)
