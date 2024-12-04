@@ -104,7 +104,7 @@ let physics_lvl = lvl_of_lsts [ (0, 8); (1, 7); (1, 9); (2, 8) ] []
     after being updated with [input] as input.*)
 let updated_pos pos lvl input =
   let player = Player.init pos 0 in
-  Player.update_player player physics_lvl Input.Left;
+  Level.update_player player physics_lvl Input.Left;
   Player.pos player
 
 (** [stationary_test name pos input] tests that the player at [pos] is in the
@@ -141,7 +141,7 @@ let box_test inputs =
   let inputs = inputs_of_ints inputs in
   let player = Player.init (Point.init 5 5) 5 in
   Player.end_jump player;
-  List.iter (Player.update_player player box_lvl) inputs;
+  List.iter (Level.update_player player box_lvl) inputs;
   let pos = Player.pos player in
   let x = Point.x pos in
   let y = Point.y pos in
@@ -169,11 +169,11 @@ let max_jump_test (x, y) =
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
   Player.end_jump player;
-  Player.update_player player staircase_lvl Input.Jump;
+  Level.update_player player staircase_lvl Input.Jump;
   min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
   for n = 0 to Player.jump_height player * 2 do
-    Player.update_player player staircase_lvl Input.None;
+    Level.update_player player staircase_lvl Input.None;
     min_y := min !min_y (Point.y (Player.pos player))
   done;
   "jump height on step " ^ string_of_int x >:: fun _ ->
@@ -189,11 +189,11 @@ let jump_lim_test block_y =
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref 28 in
   Player.end_jump player;
-  Player.update_player player staircase_lvl Input.Jump;
+  Level.update_player player staircase_lvl Input.Jump;
   min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
   for n = 0 to Player.jump_height player * 2 do
-    Player.update_player player staircase_lvl Input.None;
+    Level.update_player player staircase_lvl Input.None;
     min_y := min !min_y (Point.y (Player.pos player))
   done;
   "jump height with block " ^ string_of_int block_y ^ " above" >:: fun _ ->
@@ -209,7 +209,7 @@ let fall_test p =
   let player = Player.init (Point.of_pair p) 0 in
   Player.end_jump player;
   for n = 0 to 10 do
-    Player.update_player player floor_lvl Input.None
+    Level.update_player player floor_lvl Input.None
   done;
   Point.y (Player.pos player) = 8
 
@@ -228,11 +228,11 @@ let no_jump_test (x, y) =
   Player.end_jump player;
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
-  Player.update_player player floor_lvl Input.Jump;
+  Level.update_player player floor_lvl Input.Jump;
   min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
   for n = 0 to 10 do
-    Player.update_player player floor_lvl Input.None;
+    Level.update_player player floor_lvl Input.None;
     min_y := min !min_y (Point.y (Player.pos player))
   done;
   !min_y = y

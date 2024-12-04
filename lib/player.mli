@@ -21,9 +21,9 @@ val jump_diff : t -> int
 (** [jump_diff player] is how far upwards [player] has traveled from jumping.
     Equal to [jump_height player] if [player] is not currently jumping. *)
 
-val update_player : t -> Level.t -> Input.input -> unit
-(** [update_player pos lvl input] updates [player] in [lvl] based on the actions
-    specified by [input]. *)
+val set_jump_diff : t -> int -> unit
+(** [set_jump_diff player v] sets the jump_diff field of player [player] to 
+    value [v] *)
 
 val end_jump : t -> unit
 (** [end_jump player] ends the upwards travel of the jump of [player]. *)

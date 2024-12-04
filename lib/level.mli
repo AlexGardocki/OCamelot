@@ -72,6 +72,10 @@ val enemy_at :Point.t -> Enemy.t list -> Enemy.t
 (** [enemy_at pos enemy_list] returns the enemy from [enemy_list] at board
     position [pos]. Raises [Not Found] if enemy is non-existent*)
 
+val update_player : Player.t -> t -> Input.input -> unit
+  (** [update_player pos lvl input] updates [player] in [lvl] based on the actions
+      specified by [input]. *)
+
 val to_string : t -> string
 (** [to_string lvl] is a string representation of [lvl]. *)
 
