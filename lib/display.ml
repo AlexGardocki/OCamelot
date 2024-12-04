@@ -39,7 +39,7 @@ let draw_level_string (storage : Level.t) (player : Player.t) window_width
                   (Level.enemy_at (Point.init x y) (Level.get_enemies storage))
               in
               sprintf [ Foreground Yellow ] "%s" rep
-            else sprintf [ Foreground Default ] "."
+            else sprintf [ Foreground Default ] " "
           in
           level_string := !level_string ^ char_to_add
         done
