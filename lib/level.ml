@@ -102,11 +102,10 @@ let do_jump player lvl =
     (* Update jump progress *)
     Player.jump player)
 
-(**[update_vulnerability player] changes the invulnerability when the timer runs up as the
-function keeps decrementing the player*)
-let update_vulnerability player = 
-  if Player.vulnerability player then 
-    Player.decrement_timer player;
+(**[update_vulnerability player] changes the invulnerability when the timer runs
+   up as the function keeps decrementing the player*)
+let update_vulnerability player =
+  if Player.vulnerability player then Player.decrement_timer player;
   if Player.player_vulnerability_time player <= 0 then (
     Player.change_vulnerability player;
     Player.reset_timer player)
@@ -125,15 +124,15 @@ let update_player player lvl input =
   | _ -> ());
   Printf.printf "%s" (string_of_bool (Player.vulnerability player));
   Printf.printf "%s" (string_of_int (Player.player_vulnerability_time player));
-  if (Player.vulnerability player) then
-    update_vulnerability player;
+  if Player.vulnerability player then update_vulnerability player;
   if is_enemy lvl (Player.pos player) then
-    if not (Player.vulnerability player) then
-    (Player.decrement_lives player;
-    Player.change_vulnerability player;
-  let lives = Player.lives player in
-  Printf.printf "Lives: %d" lives;
-  if lives<=0 then raise (Failure "Died"))
+    if not (Player.vulnerability player) then (
+      Player.decrement_lives player;
+      Player.change_vulnerability player;
+      let lives = Player.lives player in
+      Printf.printf "Lives: %d" lives;
+      if lives <= 0 then raise (Failure "Died"))
+
 let update_enemies lvl player =
   List.iter
     (fun enemy ->
@@ -185,7 +184,23 @@ let init path =
               if String.starts_with ~prefix:"B" c then
                 acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
               else if String.starts_with ~prefix:"E" c then
-                acc := add_enemy !acc (Enemy.init (Point.init x y)))
+                acc := add_enemy !acc (Enemy.init (Point.init x y))
+              else if String.starts_with ~prefix:"P" c then
+                acc := add_powerup !acc (Powerup.init (Point.init x y) name))
           (List.tl r))
       !csv;
     !acc
+
+let to_csv lvl path =
+  let acc = Array.init lvl.width (fun _ -> Array.make lvl.height "") in
+  let iter pos_func str =
+    List.iter (fun b ->
+        match pos_func b |> Point.to_pair with
+        | x, y -> acc.(x).(y) <- str)
+  in
+  iter Block.pos "B" lvl.blocks;
+  iter Enemy.pos "E" lvl.enemies;
+  iter Powerup.pos "P" lvl.powerups;
+  Csv.save ("/level" ^ path)
+    ([ "d"; string_of_int lvl.width; string_of_int lvl.height ]
+    :: Array.to_list (Array.map Array.to_list acc))
