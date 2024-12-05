@@ -91,18 +91,20 @@ let print_back selected =
 (* Adapted from https://ocaml.org/docs/file-manipulation, lines 12-26, accessed
    11/30/2024 *)
 
-(** [print_file path] prints the entirety of the file located at [path]. *)
-let print_file path =
+(** [get_file path] is all the text in the file located at [path]. *)
+let get_file path =
   let input = open_in path in
   let rec print_file_aux () =
     try
-      print_endline (input_line input);
-      print_file_aux ()
+      let x = input_line input in
+      "\n" ^ x ^ print_file_aux ()
     with
-    | End_of_file -> close_in_noerr input
+    | End_of_file ->
+        close_in_noerr input;
+        ""
     | _ ->
         close_in_noerr input;
-        print_endline ("Error reading from file " ^ path)
+        "Error reading from file " ^ path
   in
   print_file_aux ()
 
@@ -252,7 +254,9 @@ let print_settings cursor_x cursor_y =
 
 (* ===== GAME OVER SCREEN ===== *)
 
-let game_over =
+(** [game_over_msg] is the stylized title used on the game over screen. Each
+    element is a new line. *)
+let game_over_msg =
   [
     "####  ####  #   #  #####    #### #       # #####  ####   ";
     "#     #  #  ## ##  #        #  #  #     #  #      #   #  ";
@@ -261,23 +265,22 @@ let game_over =
     "####  #  #  # # #  #####    ####     #     #####  #  #   ";
   ]
 
-(**[print_game_over] prints the game over screen*)
-let print_game_over () = 
+(** [print_game_over] prints the game over screen. *)
+let print_game_over () =
   let open ANSITerminal in
   erase Screen;
-  print_endline("");
+  print_endline "";
   List.iter
-  (fun line ->
-    spaces ((window_width * 2) - 24);
-    printf [ Reset; green; on_blue ] "%s" line;
-    print_newline ())
-    game_over;
+    (fun line ->
+      spaces ((window_width * 2) - 24);
+      printf [ Reset; green; on_blue ] "%s" line;
+      print_newline ())
+    game_over_msg;
   spaces ((window_width * 2) - 29);
-    Unix.sleep 2;
-    flush stdout;
-    raise (Failure "Game Over")
+  Unix.sleep 2;
+  flush stdout;
+  raise (Failure "Game Over")
 (* ===== END OF GAME OVER SCREEN ===== *)
-
 
 (* ===== LEVELS SCREEN ===== *)
 
@@ -317,13 +320,17 @@ let print_levels_screen cursor_x cursor_y =
 
 (* ===== END OF LEVELS SCREEN ===== *)
 
+(* ===== NARRATOR ===== *)
+
+(* ===== END OF NARRATOR ===== *)
+
 (** [info] displays basic information about the game and how to play. *)
 let rec info () =
   let open ANSITerminal in
   erase Screen;
   print_string [ Reset; Bold; blue; on_white ] "   INFO   ";
-  new_lines 2;
-  print_file "data/menu/info.txt";
+  new_lines 1;
+  print_endline (get_file "data/menu/info.txt");
   new_lines 2;
   new_lines ((window_height * 4) - 11);
   print_back true;
@@ -339,8 +346,8 @@ and credits () =
   let open ANSITerminal in
   erase Screen;
   print_string [ Reset; Bold; blue; on_white ] "   CREDITS   ";
-  new_lines 2;
-  print_file "data/menu/credits.txt";
+  new_lines 1;
+  print_endline (get_file "data/menu/credits.txt");
   new_lines 2;
   new_lines ((window_height * 4) - 19);
   print_back true;
@@ -412,6 +419,56 @@ and levels_screen cursor_x cursor_y =
   | 'b' -> menu 1
   | _ -> levels_screen cursor_x cursor_y
 
+(** [narrator file] displays the text from [file] using a typewriter effect. *)
+and narrator file =
+  let open ANSITerminal in
+  let text = get_file file in
+  (* [narrator_aux sub] prints the first [chars] characters of [text], then
+     prints the first [chars + 1], etc. until all of [text] has been printed. *)
+  let rec narrator_aux chars =
+    (* Adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651,
+       lines 8-22, accessed 12/5/24 *)
+    let pause =
+      let* () =
+        Lwt_unix.sleep (if text.[chars - 1] = '\n' then 0.7 else 0.02)
+      in
+      Lwt.return_none
+    in
+    let key_stroke =
+      let* x = Lwt_io.(read_char stdin) in
+      Lwt.return (Some x)
+    in
+    let* input = Lwt.pick [ pause; key_stroke ] in
+    match input with
+    | None -> (
+        erase Screen;
+        print_string [] (String.sub text 0 chars);
+        new_lines 10;
+        printf [ Blink; white ] "> %s"
+          (sprintf [ Reset; white ] "Press any key to continue");
+        new_lines 3;
+        if String.length text > chars then narrator_aux (chars + 1)
+        else
+          let* x = Lwt_io.(read_char stdin) in
+          match x with
+          | 'q' | 'Q' -> quit ()
+          | 'b' -> menu 0
+          | _ -> Lwt.return_unit)
+    | Some x -> (
+        match x with
+        | 'q' | 'Q' -> quit ()
+        | 'b' -> menu 0
+        | _ -> (
+            if String.length text > chars then narrator_aux (String.length text)
+            else
+              let* x = Lwt_io.(read_char stdin) in
+              match x with
+              | 'q' | 'Q' -> quit ()
+              | 'b' -> menu 0
+              | _ -> Lwt.return_unit))
+  in
+  narrator_aux 1
+
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
 and menu cursor =
@@ -420,7 +477,9 @@ and menu cursor =
   match key_stroke with
   | '\n' | ' ' -> (
       match cursor with
-      | 0 -> game_loop ()
+      | 0 ->
+          let* () = narrator "data/narrator/level1.txt" in
+          game_loop ()
       | 1 -> levels_screen 0 0
       | 2 -> settings 0 0
       | 3 -> info ()
@@ -436,38 +495,40 @@ and menu cursor =
 (** [game_loop ()] steps forward the main game loop that occurs every frame. *)
 and game_loop () =
   try
-  (**Print game over screen if the player has reached 0 lives*)
-  let curr_lives = Player.lives player in
-  if curr_lives = 1 || curr_lives < 1 then print_game_over ();
-  (* Waiting to draw next frame *)
-  let frame_pause = Lwt_unix.sleep frame_time in
-  (* Waiting for user input *)
-  let input_pause =
-    let* () = Lwt_unix.sleep frame_time in
-    Lwt.return None
-  in
-  (* [key_stroke] is the user's input keystroke, if any *)
-  let key_stroke =
-    let* x = Lwt_io.(read_char stdin) in
-    Lwt.return (Some x)
-  in
+    (* Print game over screen if the player has reached 0 lives*)
+    let curr_lives = Player.lives player in
+    if curr_lives = 1 || curr_lives < 1 then print_game_over ();
 
-  let* () = frame_pause in
-  draw_level !cur_lvl player window_width window_height;
-  Printf.printf "%s\n" (Point.to_string (Player.pos player));
-  print_endline (string_of_int !frames);
-  frames := (1 + !frames) mod fps;
-  (* [input] is some character if there was input, otherwise [None]. *)
-  let* input = Lwt.pick [ input_pause; key_stroke ] in
-  match Input.parse_input input with
-  | Quit -> quit ()
-  | Back -> menu 0
-  | x ->
-      Level.update_player player !cur_lvl x;
-      Level.update_enemies !cur_lvl player;
-      game_loop ()
-  with
-  | (Failure _)-> quit ()
+    (* Adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651,
+       lines 8-22, accessed 12/5/24 *)
+    (* Waiting to draw next frame *)
+    let frame_pause = Lwt_unix.sleep frame_time in
+    (* Waiting for user input *)
+    let input_pause =
+      let* () = Lwt_unix.sleep frame_time in
+      Lwt.return None
+    in
+    (* [key_stroke] is the user's input keystroke, if any *)
+    let key_stroke =
+      let* x = Lwt_io.(read_char stdin) in
+      Lwt.return (Some x)
+    in
+
+    let* () = frame_pause in
+    draw_level !cur_lvl player window_width window_height;
+    Printf.printf "%s\n" (Point.to_string (Player.pos player));
+    print_endline (string_of_int !frames);
+    frames := (1 + !frames) mod fps;
+    (* [input] is some character if there was input, otherwise [None]. *)
+    let* input = Lwt.pick [ input_pause; key_stroke ] in
+    match Input.parse_input input with
+    | Quit -> quit ()
+    | Back -> menu 0
+    | x ->
+        Level.update_player player !cur_lvl x;
+        Level.update_enemies !cur_lvl player;
+        game_loop ()
+  with Failure _ -> quit ()
 
 (* Run program *)
 let () =
