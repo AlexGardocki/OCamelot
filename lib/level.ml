@@ -20,6 +20,13 @@ type t = {
     None of these blocks, enemies, or coins represent an entity in the same
     position as any of the others. *)
 
+let to_string lvl =
+  let f to_string = List.fold_left (fun acc a -> acc ^ "\n" ^ to_string a) "" in
+  "Blocks:"
+  ^ f Block.to_string lvl.blocks
+  ^ "\nEnemies:"
+  ^ f Enemy.to_string lvl.enemies
+
 let empty ?(w = 40) ?(h = 10) () =
   { blocks = []; enemies = []; coins = []; width = w; height = h }
 
@@ -61,9 +68,9 @@ let rec enemy_at pos enemy_list =
   | h :: t -> if Enemy.pos h = pos then h else enemy_at pos t
   | _ -> raise (Failure "Not Found")
 
-(**[remove_index index enemy_list] is a helper function that takes a list
-   [enemy_list] and returns that same list with element at index [index] 
-   removed. Raises [IOB] if index is out of bounds]*)
+(** [remove_index index enemy_list] is a helper function that takes a list
+    [enemy_list] and returns that same list with element at index [index]
+    removed. Raises [Failure "IOB"] if index is out of bounds *)
 let rec remove_index index enemy_list =
   match enemy_list with
   | [ h ] -> if index = 0 then [] else raise (Failure "IOB")
@@ -80,46 +87,37 @@ let move player dx dy lvl =
       (0, width lvl - 1)
       (0, height lvl - 1)
   in
-  if not (is_collision lvl new_pos) then Player.set_pos player new_pos
+  if not (is_block lvl new_pos) then Player.set_pos player new_pos
+
+(** [do_jump player lvl] does the movement, physics, and collision detection for
+    [player] to jump in [lvl]. *)
+let do_jump player lvl =
+  let new_pos = Point.translate (Player.pos player) 0 (-1) in
+  if is_block lvl new_pos || Point.y new_pos < 0 then
+    (* End momentum if jump is blocked *)
+    Player.end_jump player
+  else (
+    (* Do movement for jump *)
+    Player.set_pos player new_pos;
+    (* Update jump progress *)
+    Player.jump player)
 
 let update_player player lvl input =
-  (* [on_ground] is [true] if the player at [pos] in [lvl] has a block beneath
-     them, otherwise [false]. *)
+  (* [on_ground] is [true] if the player at [pos] in [lvl] has a block or enemy
+     beneath them, otherwise [false]. *)
   let on_ground = is_collision lvl (Point.translate (Player.pos player) 0 1) in
-  if Player.jump_diff player < Player.jump_height player then (
-    Player.set_jump_diff player (Player.jump_diff player + 1);
-    (* negative-y is the upwards direction *)
-    move player 0 (-1) lvl)
-  else if on_ground then Player.end_jump player
-  else move player 0 1 lvl;
-  match input with
-  | Input.Jump ->
-      if on_ground then (
-        Player.set_jump_diff player 1;
-        move player 0 (-1) lvl)
-  | Input.Left ->
-      if is_enemy lvl (Point.translate (Player.pos player) (-1) 0) then
-        Player.decrement_lives player;
-        let lives = Player.lives player in
-        Printf.printf "Lives: %d" lives;
-        if lives<=0 then raise (Failure "Died")
-        else
-        move player (-1) 0 lvl;
-
-  | Input.Right ->
-    if is_enemy lvl (Point.translate (Player.pos player) (-1) 0) then
-      Player.decrement_lives player;
-      let lives = Player.lives player in
-      Printf.printf "Lives: %d" lives;
-      if lives<=0 then raise (Failure "Died")
-      else
-      move player (1) 0 lvl;
-  | _ -> if is_enemy lvl (Point.translate (Player.pos player) (-1) 0) then
-    Player.decrement_lives player;
-    let lives = Player.lives player in
-    Printf.printf "Lives: %d" lives;
-    if lives<0 then raise (Failure "Died")
-    else ()
+  if Player.is_jumping player then do_jump player lvl
+  else if (* Fall if not on ground *)
+          not on_ground then move player 0 1 lvl;
+  (match input with
+  | Input.Jump -> if on_ground then do_jump player lvl
+  | Input.Left -> move player (-1) 0 lvl
+  | Input.Right -> move player 1 0 lvl
+  | _ -> ());
+  if is_enemy lvl (Player.pos player) then (Player.decrement_lives player;
+  let lives = Player.lives player in
+  Printf.printf "Lives: %d" lives;
+  if lives<=0 then raise (Failure "Died"))
 
 let update_enemies lvl player =
   List.iter
@@ -176,10 +174,3 @@ let init path =
           (List.tl r))
       !csv;
     !acc
-
-let to_string lvl =
-  let f to_string = List.fold_left (fun acc a -> acc ^ "\n" ^ to_string a) "" in
-  "Blocks:"
-  ^ f Block.to_string lvl.blocks
-  ^ "\nEnemies:"
-  ^ f Enemy.to_string lvl.enemies

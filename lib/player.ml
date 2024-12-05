@@ -4,9 +4,14 @@ type t = {
   lives : int ref;
   jump_diff : int ref;
 }
-(** AF: TODO *)
+(** AF: The record [{pos = p; coins = ref c; lives = ref x; jump_diff = ref j}]
+    represents a player at position [p] which has collected [c] coins and
+    currently has [x] lives. If [j] is [jump_height], then the player is not
+    currently jumping. Otherwise, [j] is the vertical distance upwards that the
+    player has traveled during the player's current jump. *)
 
-(** RI: TODO *)
+(** RI: Both the x-coordinate and y-coordinate of [p] must be non-negative. [c],
+    [x], and [j] must also be non-negative. *)
 
 let jump_height = 4
 
@@ -27,4 +32,11 @@ let set_lives player lives = player.lives := lives
 let jump_diff player = !(player.jump_diff)
 let set_jump_diff player v = player.jump_diff := v
 let jump_height _ = jump_height
+let is_jumping player = !(player.jump_diff) < jump_height player
+
+let jump player =
+  if is_jumping player then player.jump_diff := !(player.jump_diff) + 1
+  else (* Start jump if [player] is not jumping yet *)
+    player.jump_diff := 1
+
 let end_jump player = player.jump_diff := jump_height player

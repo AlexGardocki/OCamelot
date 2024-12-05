@@ -276,7 +276,6 @@ let print_game_over () =
     Unix.sleep 2;
     flush stdout;
     raise (Failure "Game Over")
-
 (* ===== END OF GAME OVER SCREEN ===== *)
 
 
@@ -436,9 +435,10 @@ and menu cursor =
 
 (** [game_loop ()] steps forward the main game loop that occurs every frame. *)
 and game_loop () =
+  try
   (**Print game over screen if the player has reached 0 lives*)
   let curr_lives = Player.lives player in
-  if curr_lives = 0 || curr_lives < 0 then print_game_over ();
+  if curr_lives = 1 || curr_lives < 1 then print_game_over ();
   (* Waiting to draw next frame *)
   let frame_pause = Lwt_unix.sleep frame_time in
   (* Waiting for user input *)
@@ -466,6 +466,8 @@ and game_loop () =
       Level.update_player player !cur_lvl x;
       Level.update_enemies !cur_lvl player;
       game_loop ()
+  with
+  | (Failure _)-> quit ()
 
 (* Run program *)
 let () =
