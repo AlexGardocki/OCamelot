@@ -1,9 +1,11 @@
-open Cs3110Project.Display
 open Lwt.Syntax
 open Cs3110Project
 
 (** [cur_lvl] is the level that is currently loaded. *)
 let cur_lvl = ref (Level.init "data/test.csv")
+
+(** [editor_lvl] is the level modified by the level editor. *)
+let editor_lvl = ref (Level.empty ~w:30 ~h:20 ())
 
 (** [player] is the current player. *)
 let player = Player.init (Point.init 1 1) 5
@@ -400,7 +402,8 @@ and levels_screen cursor_x cursor_y =
         menu 1
       else if cursor_y = levels_screen_rows then
         (* Level editor *)
-        levels_screen cursor_x cursor_y
+        level_editor (window_width / 2) (window_height / 2) (window_width / 2)
+          (window_height / 2)
       else
         let level_num = 1 + cursor_x + (cursor_y * levels_screen_cols) in
         (* Only level 1 is currently implemented *)
@@ -418,6 +421,64 @@ and levels_screen cursor_x cursor_y =
       levels_screen (min (cursor_x + 1) (levels_screen_cols - 1)) cursor_y
   | 'b' -> menu 1
   | _ -> levels_screen cursor_x cursor_y
+
+(** [level_editor cursor_x cursor_y cam_x cam_y] displays the level editor with
+    the cursor at [cursor_x] and [cursor_y] and the camera centered at [cam_x]
+    and [cam_y] in the editor level. *)
+and level_editor cursor_x cursor_y cam_x cam_y =
+  let window_height = window_height - 2 in
+  let level_pos =
+    Point.init
+      (cam_x + cursor_x - (window_width / 2))
+      (cam_y + cursor_y - (window_height / 2))
+  in
+  Display.draw_level_editor !editor_lvl (Point.init cam_x cam_y)
+    (Point.init cursor_x cursor_y)
+    window_width window_height;
+  print_back true;
+  print_endline "Press `b` to go back. Press `c` to clear the level.";
+  let* key_stroke = Lwt_io.(read_char stdin) in
+  match key_stroke with
+  | '\n' | ' ' ->
+      if cursor_y = window_height + 1 then
+        (* Back button returns to levels screen *)
+        levels_screen 0 levels_screen_rows
+      else (
+        if Level.is_enemy !editor_lvl level_pos then
+          (* TODO: Remove enemy *)
+          editor_lvl := Level.add_block !editor_lvl (Block.init level_pos "")
+        else
+          (* TODO: Remove block *)
+          editor_lvl := Level.add_enemy !editor_lvl (Enemy.init level_pos);
+        level_editor cursor_x cursor_y cam_x cam_y)
+  | 's' | 'S' | 'B' ->
+      if cursor_y + 1 = window_height then
+        level_editor cursor_x cursor_y cam_x
+          (min (cam_y + 1) (Level.height !editor_lvl - (window_height / 2)))
+      else level_editor cursor_x (cursor_y + 1) cam_x cam_y
+  | 'w' | 'W' | 'A' ->
+      if cursor_y - 1 = -1 then
+        level_editor cursor_x cursor_y cam_x
+          (max (cam_y - 1) (window_height / 2))
+      else level_editor cursor_x (cursor_y - 1) cam_x cam_y
+  | 'a' | 'D' ->
+      if cursor_x - 1 = -1 then
+        level_editor cursor_x cursor_y
+          (max (cam_x - 1) (window_width / 2))
+          cam_y
+      else level_editor (cursor_x - 1) cursor_y cam_x cam_y
+  | 'd' | 'C' ->
+      if cursor_x + 1 = window_width then
+        level_editor cursor_x cursor_y
+          (min (cam_x + 1) (Level.width !editor_lvl - (window_width / 2)))
+          cam_y
+      else level_editor (cursor_x + 1) cursor_y cam_x cam_y
+  | 'q' | 'Q' -> quit ()
+  | 'b' -> levels_screen 0 levels_screen_rows
+  | 'c' ->
+      editor_lvl := Level.empty ~w:30 ~h:20 ();
+      level_editor cursor_x cursor_y cam_x cam_y
+  | _ -> level_editor cursor_x cursor_y cam_x cam_y
 
 (** [narrator file] displays the text from [file] using a typewriter effect. *)
 and narrator file =
@@ -515,9 +576,12 @@ and game_loop () =
     in
 
     let* () = frame_pause in
-    draw_level !cur_lvl player window_width window_height;
-    Printf.printf "%s\n" (Point.to_string (Player.pos player));
-    print_endline (string_of_int !frames);
+    Display.draw_level !cur_lvl player window_width window_height;
+    (* Print extras if developer mode is on *)
+    if cur_settings.(0) then (
+      Printf.printf "Player Position: %s\n"
+        (Point.to_string (Player.pos player));
+      print_endline ("Frame: " ^ string_of_int !frames));
     frames := (1 + !frames) mod fps;
     (* [input] is some character if there was input, otherwise [None]. *)
     let* input = Lwt.pick [ input_pause; key_stroke ] in
