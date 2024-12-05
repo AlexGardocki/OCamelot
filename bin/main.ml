@@ -250,6 +250,36 @@ let print_settings cursor_x cursor_y =
   flush stdout
 (* ===== END OF SETTINGS ===== *)
 
+(* ===== GAME OVER SCREEN ===== *)
+
+let game_over =
+  [
+    "####  ####  #   #  #####    #### #       # #####  ####   ";
+    "#     #  #  ## ##  #        #  #  #     #  #      #   #  ";
+    "# ##  ####  # # #  #####    #  #   #   #   #####  ####   ";
+    "#  #  #  #  # # #  #        #  #    # #    #      # #    ";
+    "####  #  #  # # #  #####    ####     #     #####  #  #   ";
+  ]
+
+(**[print_game_over] prints the game over screen*)
+let print_game_over () = 
+  let open ANSITerminal in
+  erase Screen;
+  print_endline("");
+  List.iter
+  (fun line ->
+    spaces ((window_width * 2) - 24);
+    printf [ Reset; green; on_blue ] "%s" line;
+    print_newline ())
+    game_over;
+  spaces ((window_width * 2) - 29);
+    Unix.sleep 2;
+    flush stdout;
+    raise (Failure "Game Over")
+
+(* ===== END OF GAME OVER SCREEN ===== *)
+
+
 (* ===== LEVELS SCREEN ===== *)
 
 (** [levels_screen_cols] is the number of columns of levels to display on the
@@ -406,6 +436,9 @@ and menu cursor =
 
 (** [game_loop ()] steps forward the main game loop that occurs every frame. *)
 and game_loop () =
+  (**Print game over screen if the player has reached 0 lives*)
+  let curr_lives = Player.lives player in
+  if curr_lives = 0 || curr_lives < 0 then print_game_over ();
   (* Waiting to draw next frame *)
   let frame_pause = Lwt_unix.sleep frame_time in
   (* Waiting for user input *)

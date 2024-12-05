@@ -47,7 +47,9 @@ let update t level_width is_collision player_pos =
       t.move_counter <- t.move_counter + 1;
       print_endline (Point.to_string player_pos);
       print_endline (Point.to_string t.pos);
-      if Point.init (Point.x t.pos) (Point.y t.pos - 1) = player_pos then
+      if Point.init (Point.x t.pos+1) (Point.y t.pos) = player_pos then
+        t.is_alive <- false
+      else if Point.init (Point.x t.pos) (Point.y t.pos - 1) = player_pos then
         t.is_alive <- false
       else if t.move_counter mod 20 = 0 && t.is_alive = true then
         let new_x = Point.x t.pos + t.dir in
@@ -61,7 +63,9 @@ let update t level_width is_collision player_pos =
       if t.move_counter < 30 && t.is_alive = true then
         if t.move_counter mod 4 = 0 then
           let new_x = Point.x t.pos + t.dir in
-          if new_x >= 0 && new_x < level_width then
+          if (Point.x t.pos = Point.x player_pos) && (Point.y t.pos = Point.y player_pos) then
+            t.is_alive <- false
+          else if new_x >= 0 && new_x < level_width then
             let new_pos = Point.init new_x (Point.y t.pos) in
             if not (is_collision new_pos) then t.pos <- new_pos
             else t.is_alive <- false

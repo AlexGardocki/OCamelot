@@ -99,13 +99,27 @@ let update_player player lvl input =
         move player 0 (-1) lvl)
   | Input.Left ->
       if is_enemy lvl (Point.translate (Player.pos player) (-1) 0) then
-        raise (Failure "Died")
-      else move player (-1) 0 lvl
+        Player.decrement_lives player;
+        let lives = Player.lives player in
+        Printf.printf "Lives: %d" lives;
+        if lives<=0 then raise (Failure "Died")
+        else
+        move player (-1) 0 lvl;
+
   | Input.Right ->
-      if is_enemy lvl (Point.translate (Player.pos player) 1 0) then
-        raise (Failure "Died")
-      else move player 1 0 lvl
-  | _ -> if is_enemy lvl (Player.pos player) then raise (Failure "Died") else ()
+    if is_enemy lvl (Point.translate (Player.pos player) (-1) 0) then
+      Player.decrement_lives player;
+      let lives = Player.lives player in
+      Printf.printf "Lives: %d" lives;
+      if lives<=0 then raise (Failure "Died")
+      else
+      move player (1) 0 lvl;
+  | _ -> if is_enemy lvl (Point.translate (Player.pos player) (-1) 0) then
+    Player.decrement_lives player;
+    let lives = Player.lives player in
+    Printf.printf "Lives: %d" lives;
+    if lives<0 then raise (Failure "Died")
+    else ()
 
 let update_enemies lvl player =
   List.iter
