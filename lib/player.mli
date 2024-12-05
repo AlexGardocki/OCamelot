@@ -23,6 +23,23 @@ val pos : t -> Point.t
 val set_pos : t -> Point.t -> unit
 (** [set_pos player pos] sets the position of [player] to [pos]. *)
 
+val vulnerability : t -> bool
+(**[vulnerability player] returns true or false depending whether or not the player
+is invulnerable or not*)
+
+val change_vulnerability: t -> unit
+(**[change_vulnerability player] changes the vulnerabiltiy of the player to the opposite of
+what it originally was*)
+
+val player_vulnerability_time: t -> int
+(**[player_vulnerability_time player] shows the time left for a player invulnerability status*)
+
+val decrement_timer: t -> unit
+(**[decrement_timer player] decrements the timer for the invulnerability of the player*)
+
+val reset_timer: t -> unit
+(**[reset_timer player] resets the timer for the invulnerability of the player*)
+
 val is_jumping : t -> bool
 (** [is_jumping player] is [true] if [player] is currently jumping. Otherwise,
     it is [false]. *)
