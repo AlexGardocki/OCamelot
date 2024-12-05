@@ -2,7 +2,7 @@ open ANSITerminal
 
 let draw_level_string (storage : Level.t) (player : Player.t) window_width
     window_height =
-    Printf.printf "%d" (Player.lives player);
+  Printf.printf "%d" (Player.lives player);
   let level_string = ref "" in
   let player_pos = Player.pos player in
   (* [size] is the size of each block in characters. *)
@@ -39,7 +39,7 @@ let draw_level_string (storage : Level.t) (player : Player.t) window_width
                 Enemy.string_rep
                   (Level.enemy_at (Point.init x y) (Level.get_enemies storage))
               in
-              sprintf [ Foreground Yellow ] "%s" rep
+              sprintf [ Foreground Blue ] "%s" rep
             else sprintf [ Foreground Default ] " "
           in
           level_string := !level_string ^ char_to_add
