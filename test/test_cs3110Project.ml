@@ -160,6 +160,7 @@ let inputs_of_ints =
     | 0 -> Input.Right
     | 1 -> Input.Left
     | 2 -> Input.Jump
+    | 3 -> Input.Back
     | _ -> Input.None)
 
 (** [box_test inputs] tests that a player in a box will not end up outside the
@@ -170,16 +171,14 @@ let box_test inputs =
   Player.end_jump player;
   List.iter (Level.update_player player box_lvl) inputs;
   let pos = Player.pos player in
-  let x = Point.x pos in
-  let y = Point.y pos in
-  x >= 5 && x <= 7 && y >= 5 && y <= 7
+  pos = Point.bound pos (5, 7) (5, 7)
 
 (** [box_tests] test that when a player is in a box of blocks, they cannot leave
     the dimensions of the box. *)
 let box_tests =
   QCheck2.Test.make ~count:1000 ~name:"players stays inside box"
     ~print:QCheck.Print.(list int)
-    QCheck2.Gen.(small_list (int_bound 3))
+    QCheck2.Gen.(small_list (int_bound 4))
     box_test
 
 (** [staircase_lvl] is a level consisting of a staircase of blocks upwards. *)
@@ -215,7 +214,6 @@ let jump_lim_test block_y =
   let player = Player.init (Point.init (2 + block_y) 28) 0 in
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref 28 in
-  Player.end_jump player;
   Level.update_player player staircase_lvl Input.Jump;
   min_y := min !min_y (Point.y (Player.pos player));
   (* Update player position to complete jump *)
@@ -230,6 +228,16 @@ let jump_lim_test block_y =
 
 let jump_lim_tests = List.init 10 jump_lim_test
 
+(** [end_momentum_test] tests that after a player hits a block above them, they
+    lose their upwards momentum and begin to fall. *)
+let end_momentum_test =
+  let player = Player.init (Point.init 3 28) 0 in
+  Level.update_player player staircase_lvl Input.Jump;
+  Level.update_player player staircase_lvl Input.Right;
+  Level.update_player player staircase_lvl Input.None;
+  "upwards momentum ends after hitting block" >:: fun _ ->
+  assert_equal (Point.init 4 28) (Player.pos player) ~printer:Point.to_string
+
 (** [fall_test p] tests that a player starting at [p] in [floor_lvl] will end at
     y = 8 after sufficient falling. *)
 let fall_test p =
@@ -243,16 +251,15 @@ let fall_test p =
 (** [fall_tests] test that in an empty level with only a floor of blocks, the
     player always falls to ground level no matter their starting position. *)
 let fall_tests =
-  QCheck2.Test.make ~count:1000 ~name:"player falls to ground\n   level"
+  QCheck2.Test.make ~count:1000 ~name:"player falls to ground level"
     ~print:QCheck.Print.(pair int int)
     QCheck2.Gen.(pair (int_bound 20) (int_bound 8))
     fall_test
 
-(** [no_jump_test (x, y)] tests that a player starting at [(x, y)] in
-    [floor_lvl] cannot jump if [y] is less than 8. *)
-let no_jump_test (x, y) =
+(** [fall_jump_test (x, y)] tests that a player starting at [(x, y)] in
+    [floor_lvl] will fall to the ground even if they try to jump in the air. *)
+let fall_jump_test (x, y) =
   let player = Player.init (Point.init x y) 0 in
-  Player.end_jump player;
   (* Use minimum because upwards is negative y direction *)
   let min_y = ref y in
   Level.update_player player floor_lvl Input.Jump;
@@ -264,11 +271,25 @@ let no_jump_test (x, y) =
   done;
   !min_y = y
 
+(** [fall_jump_tests] test that if a player is not on the ground, they will
+    still fall even if they try to jump. *)
+let fall_jump_tests =
+  QCheck2.Test.make ~count:1000 ~name:"player falls if jumping in air"
+    ~print:QCheck.Print.(pair int int)
+    QCheck2.Gen.(pair (int_bound 20) (int_bound 7))
+    fall_jump_test
+
+(** [no_jump_test (x, y)] tests that a player starting at [(x, y)] in
+    [floor_lvl] will not be able to jump. *)
+let no_jump_test (x, y) =
+  let player = Player.init (Point.init x y) 0 in
+  Level.update_player player floor_lvl Input.Jump;
+  not (Player.is_jumping player)
+
 (** [no_jump_tests] test that if a player is not on the ground, they cannot
     jump. *)
 let no_jump_tests =
-  QCheck2.Test.make ~count:1000
-    ~name:"player\n   cannot jump without ground below"
+  QCheck2.Test.make ~count:1000 ~name:"player cannot jump if not on ground"
     ~print:QCheck.Print.(pair int int)
     QCheck2.Gen.(pair (int_bound 20) (int_bound 7))
     no_jump_test
@@ -302,6 +323,7 @@ let mappings =
     ('d', Input.Right);
     ('q', Input.Quit);
     ('h', Input.None);
+    ('b', Input.Back);
   ]
 
 (** [input_tests] test that all mapped keys parse to the correct input. *)
@@ -316,7 +338,7 @@ let double_input_test key =
 (** [double_input_tests] test that the second input is ignored when inputted
     twice. *)
 let double_input_tests =
-  List.map double_input_test [ 'w'; 'a'; ' '; 'd'; 'q'; 'h' ]
+  List.map double_input_test [ 'w'; 'a'; ' '; 'd'; 'q'; 'h'; 'b' ]
 
 (** [triple_input_test (key, expected)] tests that if [key] is inputted three
     times, the last input should once again map to [expected]. *)
@@ -441,13 +463,15 @@ let level_gen_tests =
       "../data/test/2b2e.csv";
   ]
 
-let physics_tests = stationary_tests @ max_jump_tests @ jump_lim_tests
+let physics_tests =
+  [ end_momentum_test ] @ stationary_tests @ max_jump_tests @ jump_lim_tests
 
 let qcheck_tests =
   QCheck_runner.to_ounit2_test_list
     [
       fall_tests;
       box_tests;
+      fall_jump_tests;
       no_jump_tests;
       coin_string_tests;
       coin_pos_tests;
@@ -459,7 +483,7 @@ let qcheck_tests =
 
 let tests =
   "test suite"
-  >::: list_tests @ level_gen_tests @ physics_tests @ input_tests @ double_input_tests @ triple_input_tests
-  @ qcheck_tests
+  >::: list_tests @ level_gen_tests @ physics_tests @ input_tests
+       @ double_input_tests @ triple_input_tests @ qcheck_tests
 
 let _ = run_test_tt_main tests

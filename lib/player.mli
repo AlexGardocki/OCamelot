@@ -17,13 +17,12 @@ val pos : t -> Point.t
 val set_pos : t -> Point.t -> unit
 (** [set_pos player pos] sets the position of [player] to [pos]. *)
 
-val jump_diff : t -> int
-(** [jump_diff player] is how far upwards [player] has traveled from jumping.
-    Equal to [jump_height player] if [player] is not currently jumping. *)
+val is_jumping : t -> bool
+(** [is_jumping player] is [true] if [player] is currently jumping. Otherwise,
+    it is [false]. *)
 
-val set_jump_diff : t -> int -> unit
-(** [set_jump_diff player v] sets the jump_diff field of player [player] to 
-    value [v] *)
+val jump : t -> unit
+(** [jump player] updates the progress of the jump of [player]. *)
 
 val end_jump : t -> unit
 (** [end_jump player] ends the upwards travel of the jump of [player]. *)
