@@ -3,21 +3,21 @@ Random.self_init ()
 type t = {
   blocks : Block.t list;
   mutable enemies : Enemy.t list;
-  coins : Coin.t list;
+  powerups : Powerup.t list;
   width : int;
   height : int;
 }
 (** AF: The record
-    [{blocks = [b1...bn]; enemies = [e1...ei]; coins = [c1...cj]; width = w; height =
+    [{blocks = [b1...bn]; enemies = [e1...ei]; powerups = [p1...pj]; width = w; height =
    h}]
     represents a level containing the blocks [b1...bn], the enemies [e1...ei],
-    and the coins [c1...cj]. The level has a maximum x-coordinate of
+    and the powerups [p1...pj]. The level has a maximum x-coordinate of
     [width - 1], a maximum y-coordinate of [height - 1], and a minimum
     x-coordinate and y-coordinate of [0]. *)
 
-(** RI: [b1...bn], [e1...ei], and [c1...cj] all have x-coordinates between [0]
+(** RI: [b1...bn], [e1...ei], and [p1...pj] all have x-coordinates between [0]
     and [width - 1] and y-coordinates between [0] and [height - 1] (inclusive).
-    None of these blocks, enemies, or coins represent an entity in the same
+    None of these blocks, enemies, or powerups represent an entity in the same
     position as any of the others. *)
 
 let to_string lvl =
@@ -28,7 +28,7 @@ let to_string lvl =
   ^ f Enemy.to_string lvl.enemies
 
 let empty ?(w = 40) ?(h = 10) () =
-  { blocks = []; enemies = []; coins = []; width = w; height = h }
+  { blocks = []; enemies = []; powerups = []; width = w; height = h }
 
 let width lvl = lvl.width
 let height lvl = lvl.height
@@ -39,7 +39,7 @@ let get_enemies lvl = lvl.enemies
 let get_enemies_pos lvl =
   List.map (fun (a : Enemy.t) -> Enemy.pos a) lvl.enemies
 
-let get_coins lvl = lvl.coins
+let get_powerups lvl = lvl.powerups
 
 (** [get_blocks_enemies_pos lvl] is a list of positions of both blocks and
     enemies in [lvl]. *)
@@ -60,7 +60,7 @@ let is_enemy lvl p = List.exists (fun e -> Enemy.pos e = p) lvl.enemies
 let is_collision lvl p = is_block lvl p || is_enemy lvl p
 let add_block lvl block = { lvl with blocks = block :: lvl.blocks }
 let add_enemy lvl enemy = { lvl with enemies = enemy :: lvl.enemies }
-let add_coin lvl coin = { lvl with coins = coin :: lvl.coins }
+let add_powerup lvl powerup = { lvl with powerups = powerup :: lvl.powerups }
 
 let rec enemy_at pos enemy_list =
   match enemy_list with

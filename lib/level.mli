@@ -1,5 +1,5 @@
 type t
-(** [t] is the type of a level. It stores all the blocks, enemies, and coins in
+(** [t] is the type of a level. It stores all the blocks, enemies, and powerups in
     the level, as well as the dimensions of the level and any other relevant
     attributes. *)
 
@@ -44,8 +44,8 @@ val get_enemies_pos : t -> Point.t list
 (** [get_enemies_pos lvl] is a list of the positions of all the enemies in
     [lvl]. *)
 
-val get_coins : t -> Coin.t list
-(** [get_coins lvl] is a list of all the coins in [lvl]. *)
+val get_powerups : t -> Powerup.t list
+(** [get_powerups lvl] is a list of all the powerups in [lvl]. *)
 
 val get_column : t -> int -> Point.t list
 (** [get_column lvl c] is a list of the positions of both blocks and enemies in
@@ -65,8 +65,8 @@ val add_block : t -> Block.t -> t
 val add_enemy : t -> Enemy.t -> t
 (** [add_enemy lvl enemy] is [lvl] with the added enemy [enemy]. *)
 
-val add_coin : t -> Coin.t -> t
-(** [add_coin lvl coin] is [lvl] with the added coin [coin]. *)
+val add_powerup : t -> Powerup.t -> t
+(** [add_powerup lvl powerup] is [lvl] with the added powerup [powerup]. *)
 
 val enemy_at : Point.t -> Enemy.t list -> Enemy.t
 (** [enemy_at pos enemy_list] returns the enemy from [enemy_list] at board
