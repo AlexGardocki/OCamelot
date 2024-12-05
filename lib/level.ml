@@ -102,14 +102,6 @@ let do_jump player lvl =
     (* Update jump progress *)
     Player.jump player)
 
-(**[update_vulnerability player] changes the invulnerability when the timer runs
-   up as the function keeps decrementing the player*)
-let update_vulnerability player =
-  if Player.vulnerability player then Player.decrement_timer player;
-  if Player.player_vulnerability_time player <= 0 then (
-    Player.change_vulnerability player;
-    Player.reset_timer player)
-
 let update_player player lvl input =
   (* [on_ground] is [true] if the player at [pos] in [lvl] has a block or enemy
      beneath them, otherwise [false]. *)
@@ -122,13 +114,11 @@ let update_player player lvl input =
   | Input.Left -> move player (-1) 0 lvl
   | Input.Right -> move player 1 0 lvl
   | _ -> ());
-  Printf.printf "%s" (string_of_bool (Player.vulnerability player));
-  Printf.printf "%s" (string_of_int (Player.player_vulnerability_time player));
-  if Player.vulnerability player then update_vulnerability player;
+  if Player.is_invulnerable player then Player.dec_invul_time player;
   if is_enemy lvl (Player.pos player) then
-    if not (Player.vulnerability player) then (
+    if not (Player.is_invulnerable player) then (
       Player.decrement_lives player;
-      Player.change_vulnerability player;
+      Player.make_invulnerable player;
       let lives = Player.lives player in
       Printf.printf "Lives: %d" lives;
       if lives <= 0 then raise (Failure "Died"))

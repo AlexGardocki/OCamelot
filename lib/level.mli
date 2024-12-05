@@ -1,6 +1,6 @@
 type t
-(** [t] is the type of a level. It stores all the blocks, enemies, and powerups in
-    the level, as well as the dimensions of the level and any other relevant
+(** [t] is the type of a level. It stores all the blocks, enemies, and powerups
+    in the level, as well as the dimensions of the level and any other relevant
     attributes. *)
 
 val empty : ?w:int -> ?h:int -> unit -> t
