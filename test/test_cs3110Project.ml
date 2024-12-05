@@ -366,8 +366,8 @@ let random_coin_test name =
 (** [coin_string_test ((x, y), value)] tests that a coin with position [(x, y)]
     and value [value] has the correct string representation. *)
 let coin_string_test ((x, y), value) =
-  Printf.sprintf "pos: (%i,%i); value: %i" x y value
-  = (Coin.init (Point.of_pair (x, y)) value |> Coin.to_string)
+  Printf.sprintf "pos: (%i,%i); species: Coin; value: %i" x y value
+  = (Powerup.init (Point.of_pair (x, y)) ~value "Coin" |> Powerup.to_string)
 
 (** [coin_string_tests] test that the string representations of coins are
     accurate. *)
@@ -377,7 +377,7 @@ let coin_string_tests = random_coin_test "coin string test" coin_string_test
     position [(x, y)] and value [value] is [(x, y)]. *)
 let coin_pos_test ((x, y), value) =
   let p = Point.of_pair (x, y) in
-  p = (Coin.init p value |> Coin.pos)
+  p = (Powerup.init p ~value "Coin" |> Powerup.pos)
 
 (** [coin_pos_tests] test that the positions of coins are accurate. *)
 let coin_pos_tests = random_coin_test "coin position test" coin_pos_test
@@ -385,7 +385,7 @@ let coin_pos_tests = random_coin_test "coin position test" coin_pos_test
 (** [coin_value_test ((x, y), value)] tests that the value of a coin with
     position [(x, y)] and value [value] is [value]. *)
 let coin_value_test ((x, y), value) =
-  value = (Coin.init (Point.of_pair (x, y)) value |> Coin.value)
+  value = (Powerup.init (Point.of_pair (x, y)) ~value "Coin" |> Powerup.value)
 
 (** [coin_value_tests] test that the values of coins are accurate. *)
 let coin_value_tests = random_coin_test "coin value test" coin_value_test
@@ -393,7 +393,7 @@ let coin_value_tests = random_coin_test "coin value test" coin_value_test
 (** [collect_test ((x, y), value)] tests that a new coin with position [(x, y)]
     and value [value] can be collected. *)
 let collect_test ((x, y), value) =
-  Coin.init (Point.of_pair (x, y)) value |> Coin.collect
+  Powerup.init (Point.of_pair (x, y)) ~value "Coin" |> Powerup.collect
 
 (** [collect_tests] test that new coins can be collected. *)
 let collect_tests = random_coin_test "coin collect test" collect_test
@@ -401,9 +401,9 @@ let collect_tests = random_coin_test "coin collect test" collect_test
 (** [no_collect_test ((x, y), value)] tests that a coin with position [(x, y)]
     and value [value] cannot be collected twice. *)
 let no_collect_test ((x, y), value) =
-  let c = Coin.init (Point.of_pair (x, y)) value in
-  ignore (Coin.collect c);
-  not (Coin.collect c)
+  let c = Powerup.init (Point.of_pair (x, y)) ~value "Coin" in
+  ignore (Powerup.collect c);
+  not (Powerup.collect c)
 
 (** [no_collect_tests] test that coins cannot be collected twice. *)
 let no_collect_tests =
@@ -412,10 +412,10 @@ let no_collect_tests =
 (** [reset_test ((x, y), value)] tests that a coin with position [(x, y)] and
     value [value] can be collected after being collected and reset. *)
 let reset_test ((x, y), value) =
-  let c = Coin.init (Point.of_pair (x, y)) value in
-  ignore (Coin.collect c);
-  Coin.reset c;
-  Coin.collect c
+  let c = Powerup.init (Point.of_pair (x, y)) ~value "Coin" in
+  ignore (Powerup.collect c);
+  Powerup.reset c;
+  Powerup.collect c
 
 (** [reset_tests] test that coins can be collected after being collected and
     reset. *)

@@ -8,7 +8,7 @@ let cur_lvl = ref (Level.init "data/test.csv")
 let editor_lvl = ref (Level.empty ~w:30 ~h:20 ())
 
 (** [player] is the current player. *)
-let player = Player.init (Point.init 1 1) 5
+let player = Player.init (Point.init 1 1) 10
 
 (** [window_width] is the width of the displayed window. *)
 let window_width = 20
@@ -558,7 +558,7 @@ and game_loop () =
   try
     (* Print game over screen if the player has reached 0 lives*)
     let curr_lives = Player.lives player in
-    if curr_lives = 1 || curr_lives < 1 then print_game_over ();
+    if curr_lives = -1 || curr_lives < -1 then print_game_over ();
 
     (* Adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651,
        lines 8-22, accessed 12/5/24 *)
