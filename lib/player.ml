@@ -3,6 +3,8 @@ type t = {
   coins : int ref;
   lives : int ref;
   jump_diff : int ref;
+  mutable is_invulnerable: bool;
+  mutable vulnerability_timer: int;
 }
 (** AF: The record [{pos = p; coins = ref c; lives = ref x; jump_diff = ref j}]
     represents a player at position [p] which has collected [c] coins and
@@ -21,11 +23,19 @@ let init pos lives =
     coins = ref 0;
     lives = ref lives;
     jump_diff = ref jump_height;
+    is_invulnerable = false;
+    vulnerability_timer = 10;
+
   }
 
 let coins player = !(player.coins)
 let lives player = !(player.lives)
 let pos player = !(player.pos)
+let vulnerability player = (player.is_invulnerable)
+let change_vulnerability player = player.is_invulnerable <- not player.is_invulnerable
+let player_vulnerability_time player = player.vulnerability_timer
+let decrement_timer player = player.vulnerability_timer <- player.vulnerability_timer - 1
+let reset_timer player = player.vulnerability_timer <- player.vulnerability_timer + 10
 let set_pos player pos = player.pos := pos
 let decrement_lives player = player.lives := !(player.lives) - 1
 let set_lives player lives = player.lives := lives
