@@ -28,6 +28,27 @@ let () = ANSITerminal.resize (window_width * 4) (window_height * 4)
 (** [restore_terminal ()] restores terminal settings to their original settings *)
 let restore_terminal () = Unix.tcsetattr Unix.stdin Unix.TCSANOW original_termio
 
+(* Adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651, lines
+   8-22, accessed 12/5/24 *)
+
+(** [get_input delay] is a list of promises. The first waits for [delay] seconds
+    before fulfilling with [None]. The second fulfills with the user's input
+    keystroke, if any. This function should be paired with [Lwt.pick] in order
+    to execute regularly timed background operations (like updating the game
+    state) while waiting for player input. *)
+let get_input delay =
+  (* Waiting for user input *)
+  let input_pause =
+    let* () = Lwt_unix.sleep delay in
+    Lwt.return_none
+  in
+  (* [key_stroke] is the user's input keystroke, if any *)
+  let key_stroke =
+    let* x = Lwt_io.(read_char stdin) in
+    Lwt.return (Some x)
+  in
+  [ input_pause; key_stroke ]
+
 (* ===== END OF I/O ===== *)
 
 (** [frames] is how many frames have been displayed this second. It loops back
@@ -164,42 +185,44 @@ let setting_defaults = List.tl (List.nth settings_csv 1)
 (** [setting_descriptions] is a list of the descriptions for each setting. *)
 let setting_descriptions = List.tl (List.nth settings_csv 2)
 
+(** [make_setting default] is a setting with characteristics specified by
+    [default]. If the default is not correctly defined, the setting is made as a
+    switch that defaults to `off`. If the bounds of a numerical setting are not
+    defined, the min is [1] and the max is [10]. *)
+let make_setting default =
+  try
+    let num_params = String.split_on_char ' ' default in
+    let len = List.length num_params in
+    let default =
+      if len >= 1 then int_of_string (List.hd num_params)
+      else failwith "No default"
+    in
+    let min_val =
+      if len >= 2 then
+        match int_of_string_opt (List.nth num_params 1) with
+        | Some x -> x
+        | None -> 1
+      else 1
+    in
+    let max_val =
+      if len >= 3 then
+        match int_of_string_opt (List.nth num_params 2) with
+        | Some x -> x
+        | None -> 10
+      else 10
+    in
+    Settings.num default min_val max_val
+  with Failure _ -> (
+    match default with
+    | "ON" -> Settings.switch true
+    (* Default is switch set to `off` *)
+    | "OFF" | _ -> Settings.switch false)
+
 (** [cur_settings] is an array of the setting options selected by the user. It
-    is initiated to match the defaults specified in [settings_csv]. If the
-    default is not correctly defined, the setting is made as a switch that
-    defaults to `off`. If the bounds of a numerical setting are not defined, the
-    min is [1] and the max is [10]. *)
+    is initiated to match the defaults specified in [settings_csv]. *)
 let cur_settings =
   let rec make_settings = function
-    | h :: t ->
-        (try
-           let num_params = String.split_on_char ' ' h in
-           let len = List.length num_params in
-           let default =
-             if len >= 1 then int_of_string (List.hd num_params)
-             else failwith "No default"
-           in
-           let min_val =
-             if len >= 2 then
-               match int_of_string_opt (List.nth num_params 1) with
-               | Some x -> x
-               | None -> 1
-             else 1
-           in
-           let max_val =
-             if len >= 3 then
-               match int_of_string_opt (List.nth num_params 2) with
-               | Some x -> x
-               | None -> 10
-             else 10
-           in
-           Settings.num default min_val max_val
-         with Failure _ -> (
-           match h with
-           | "ON" -> Settings.switch true
-           (* Default is switch set to `off` *)
-           | "OFF" | _ -> Settings.switch false))
-        :: make_settings t
+    | h :: t -> make_setting h :: make_settings t
     | [] -> []
   in
   make_settings setting_defaults
@@ -302,6 +325,18 @@ let print_settings cursor_x cursor_y =
   new_lines 4;
   print_back (cursor_y = List.length setting_names + 1);
   flush stdout
+
+(** [change_setting selected cursor_x] changes [selected] based on the button
+    corresponding to [cursor_x]. *)
+let change_setting selected = function
+  | 0 ->
+      if Settings.is_num selected then Settings.dec selected
+      else if Settings.is_switch selected then Settings.turn_on selected
+  | 1 ->
+      if Settings.is_num selected then Settings.inc selected
+      else if Settings.is_switch selected then Settings.turn_off selected
+  | _ -> ()
+
 (* ===== END OF SETTINGS ===== *)
 
 (* ===== GAME OVER SCREEN ===== *)
@@ -310,29 +345,30 @@ let print_settings cursor_x cursor_y =
     element is a new line. *)
 let game_over_msg =
   [
-    "####  ####  #   #  #####    #### #       # #####  ####   ";
-    "#     #  #  ## ##  #        #  #  #     #  #      #   #  ";
-    "# ##  ####  # # #  #####    #  #   #   #   #####  ####   ";
-    "#  #  #  #  # # #  #        #  #    # #    #      # #    ";
-    "####  #  #  # # #  #####    ####     #     #####  #  #   ";
+    " ####  ####  #   #  #####    #### #       # #####  ####  ";
+    " #     #  #  ## ##  #        #  #  #     #  #      #   # ";
+    " # ##  ####  # # #  #####    #  #   #   #   #####  ####  ";
+    " #  #  #  #  # # #  #        #  #    # #    #      # #   ";
+    " ####  #  #  # # #  #####    ####     #     #####  #  #  ";
   ]
 
 (** [print_game_over] prints the game over screen. *)
 let print_game_over () =
   let open ANSITerminal in
   erase Screen;
-  print_endline "";
+  print_newline ();
   List.iter
     (fun line ->
-      spaces ((window_width * 2) - 24);
+      spaces ((window_width * 2) - 28);
       printf [ Reset; green; on_blue ] "%s" line;
       print_newline ())
     game_over_msg;
-  spaces ((window_width * 2) - 29);
-  new_lines 10;
-  Unix.sleep 2;
-  flush stdout;
-  raise (Failure "Game Over")
+  new_lines 14;
+  spaces ((window_width * 2) - 27);
+  print_string [ white ]
+    "Press `B` to return to main menu, or press `Q` to quit";
+  new_lines 4;
+  flush stdout
 (* ===== END OF GAME OVER SCREEN ===== *)
 
 (* ===== LEVELS SCREEN ===== *)
@@ -378,6 +414,16 @@ let print_levels_screen cursor_x cursor_y =
 (* ===== END OF LEVELS SCREEN ===== *)
 
 (* ===== NARRATOR ===== *)
+
+(** [print_narrator text] prints the narrator screen displaying [text]. *)
+let print_narrator text =
+  let open ANSITerminal in
+  erase Screen;
+  print_string [] text;
+  new_lines 10;
+  printf [ Blink; white ] "> %s"
+    (sprintf [ Reset; white ] "Press any key to continue");
+  new_lines 3
 
 (* ===== END OF NARRATOR ===== *)
 
@@ -450,17 +496,9 @@ and settings cursor_x cursor_y =
         (* Reset buttons resets settings to defaults *)
         reset_settings ();
         settings cursor_x cursor_y)
-      else
-        let selected = List.nth cur_settings cursor_y in
-        (match cursor_x with
-        | 0 ->
-            if Settings.is_num selected then Settings.dec selected
-            else if Settings.is_switch selected then Settings.turn_on selected
-        | 1 ->
-            if Settings.is_num selected then Settings.inc selected
-            else if Settings.is_switch selected then Settings.turn_off selected
-        | _ -> ());
-        settings cursor_x cursor_y
+      else (
+        change_setting (List.nth cur_settings cursor_y) cursor_x;
+        settings cursor_x cursor_y)
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->
       settings cursor_x (min (cursor_y + 1) (List.length setting_names + 1))
@@ -470,7 +508,7 @@ and settings cursor_x cursor_y =
   | 'b' -> menu 2
   | _ -> settings cursor_x cursor_y
 
-(** [level_screen cursor_x cursor_y] displays the level screen with the cursor
+(** [levels_screen cursor_x cursor_y] displays the level screen with the cursor
     pointing towards the item at [cursor_x] and [cursor_y]. *)
 and levels_screen cursor_x cursor_y =
   print_levels_screen cursor_x cursor_y;
@@ -562,53 +600,46 @@ and level_editor cursor_x cursor_y cam_x cam_y =
 
 (** [narrator file] displays the text from [file] using a typewriter effect. *)
 and narrator file =
-  let open ANSITerminal in
   let text = get_file file in
   (* [narrator_aux sub] prints the first [chars] characters of [text], then
      prints the first [chars + 1], etc. until all of [text] has been printed. *)
   let rec narrator_aux chars =
-    (* Adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651,
-       lines 8-22, accessed 12/5/24 *)
-    let pause =
-      let* () =
-        Lwt_unix.sleep (if text.[chars - 1] = '\n' then 0.7 else 0.02)
-      in
-      Lwt.return_none
+    let input =
+      get_input
+        (if (* Wait longer at the end of a line *)
+            text.[chars - 1] = '\n' then 0.7
+         else 0.04)
     in
-    let key_stroke =
-      let* x = Lwt_io.(read_char stdin) in
-      Lwt.return (Some x)
-    in
-    let* input = Lwt.pick [ pause; key_stroke ] in
-    match input with
-    | None -> (
-        erase Screen;
-        print_string [] (String.sub text 0 chars);
-        new_lines 10;
-        printf [ Blink; white ] "> %s"
-          (sprintf [ Reset; white ] "Press any key to continue");
-        new_lines 3;
-        if String.length text > chars then narrator_aux (chars + 1)
-        else
-          let* x = Lwt_io.(read_char stdin) in
+    (* Print while waiting for input *)
+    print_narrator (String.sub text 0 chars);
+    let* input = Lwt.pick input in
+    if String.length text > chars then
+      match input with
+      | None -> narrator_aux (chars + 1)
+      | Some x -> (
           match x with
           | 'q' | 'Q' -> quit ()
           | 'b' -> menu 0
-          | _ -> Lwt.return_unit)
-    | Some x -> (
-        match x with
-        | 'q' | 'Q' -> quit ()
-        | 'b' -> menu 0
-        | _ -> (
-            if String.length text > chars then narrator_aux (String.length text)
-            else
-              let* x = Lwt_io.(read_char stdin) in
-              match x with
-              | 'q' | 'Q' -> quit ()
-              | 'b' -> menu 0
-              | _ -> Lwt.return_unit))
+          | _ ->
+              (* Skip to end of text *)
+              narrator_aux (String.length text))
+    else
+      let* x = Lwt_io.(read_char stdin) in
+      match x with
+      | 'q' | 'Q' -> quit ()
+      | 'b' -> menu 0
+      | _ -> Lwt.return_unit
   in
-  if Settings.is_on narrator_on then narrator_aux 1 else Lwt.return_unit
+  if Settings.is_on narrator_on then narrator_aux 2 else Lwt.return_unit
+
+(** [game_over ()] displays the game over screen. *)
+and game_over () =
+  print_game_over ();
+  let* key_stroke = Lwt_io.(read_char stdin) in
+  match key_stroke with
+  | 'b' | 'B' -> menu 0
+  | 'q' | 'Q' -> quit ()
+  | _ -> game_over ()
 
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
@@ -636,42 +667,32 @@ and menu cursor =
 
 (** [game_loop ()] steps forward the main game loop that occurs every frame. *)
 and game_loop () =
-  (* Print game over screen if the player has reached 0 lives*)
-  if Player.lives player <= 0 then print_game_over ();
+  (* Print game over screen if the player has reached 0 lives *)
+  if Player.lives player <= 0 then game_over ()
+  else
+    (* Waiting to draw next frame *)
+    let frame_pause = Lwt_unix.sleep frame_time in
+    let input = get_input frame_time in
 
-  (* Adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651, lines
-     8-22, accessed 12/5/24 *)
-  (* Waiting to draw next frame *)
-  let frame_pause = Lwt_unix.sleep frame_time in
-  (* Waiting for user input *)
-  let input_pause =
-    let* () = Lwt_unix.sleep frame_time in
-    Lwt.return_none
-  in
-  (* [key_stroke] is the user's input keystroke, if any *)
-  let key_stroke =
-    let* x = Lwt_io.(read_char stdin) in
-    Lwt.return (Some x)
-  in
-
-  let* () = frame_pause in
-  Display.draw_level !cur_lvl player window_width window_height;
-  (* Print extras if developer mode is on *)
-  if Settings.is_on dev_mode then (
-    Printf.printf "Player Position: %s\n" (Point.to_string (Player.pos player));
-    print_endline ("Frame: " ^ string_of_int !frames));
-  frames := (1 + !frames) mod fps;
-  (* [input] is some character if there was input, otherwise [None]. *)
-  let* input = Lwt.pick [ input_pause; key_stroke ] in
-  match Input.parse_input input with
-  | Quit -> quit ()
-  | Back -> menu 0
-  | x ->
-      (try
-         Level.update_player player !cur_lvl x;
-         Level.update_enemies !cur_lvl player
-       with Failure _ -> print_game_over ());
-      game_loop ()
+    let* () = frame_pause in
+    Display.draw_level !cur_lvl player window_width window_height;
+    (* Print extras if developer mode is on *)
+    if Settings.is_on dev_mode then (
+      Printf.printf "Player Position: %s\n"
+        (Point.to_string (Player.pos player));
+      print_endline ("Frame: " ^ string_of_int !frames));
+    frames := (1 + !frames) mod fps;
+    (* [input] is some character if there was input, otherwise [None]. *)
+    let* input = Lwt.pick input in
+    match Input.parse_input input with
+    | Quit -> quit ()
+    | Back -> menu 0
+    | x -> (
+        try
+          Level.update_player player !cur_lvl x;
+          Level.update_enemies !cur_lvl player;
+          game_loop ()
+        with Failure _ -> game_over ())
 
 (* Run program *)
 let () =
