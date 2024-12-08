@@ -174,7 +174,12 @@ let init path =
               if String.starts_with ~prefix:"B" c then
                 acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
               else if String.starts_with ~prefix:"E" c then
-                acc := add_enemy !acc (Enemy.init (Point.init x y))
+                let name =
+                  String.sub c 1 (String.length c - 1) |> String.trim
+                in
+                if name = "frog" then
+                  acc := add_enemy !acc (Enemy.init_frog (Point.init x y))
+                else acc := add_enemy !acc (Enemy.init (Point.init x y))
               else if String.starts_with ~prefix:"P" c then
                 acc := add_powerup !acc (Powerup.init (Point.init x y) name))
           (List.tl r))
