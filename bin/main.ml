@@ -1,15 +1,6 @@
 open Lwt.Syntax
 open Cs3110Project
 
-(** [cur_lvl] is the level that is currently loaded. *)
-let cur_lvl = ref (Level.init "data/test.csv")
-
-(** [editor_lvl] is the level modified by the level editor. *)
-let editor_lvl = ref (Level.empty ~w:30 ~h:20 ())
-
-(** [player] is the current player. *)
-let player = Player.init (Point.init 1 1) 10
-
 (** [window_width] is the width of the displayed window. *)
 let window_width = 20
 
@@ -36,6 +27,7 @@ let () = ANSITerminal.resize (window_width * 4) (window_height * 4)
 
 (** [restore_terminal ()] restores terminal settings to their original settings *)
 let restore_terminal () = Unix.tcsetattr Unix.stdin Unix.TCSANOW original_termio
+
 (* ===== END OF I/O ===== *)
 
 (** [frames] is how many frames have been displayed this second. It loops back
@@ -158,7 +150,8 @@ let print_menu cursor =
 (* ===== SETTINGS ===== *)
 
 (** [settings_csv] is a csv describing all game settings. The first row is the
-    names of all settings. The second row contains the default for each setting.
+    names of all settings. The second row contains the default and bounds for
+    each setting. For numerical settings, the format is "<default> <min> <max>".
     The third row contains descriptions for each setting. *)
 let settings_csv = Csv.load "data/menu/settings.csv"
 
@@ -171,24 +164,70 @@ let setting_defaults = List.tl (List.nth settings_csv 1)
 (** [setting_descriptions] is a list of the descriptions for each setting. *)
 let setting_descriptions = List.tl (List.nth settings_csv 2)
 
-(** [cur_settings] is a list of the setting options selected by the user. *)
-let cur_settings = Array.make (List.length setting_names) false
+(** [cur_settings] is an array of the setting options selected by the user. It
+    is initiated to match the defaults specified in [settings_csv]. If the
+    default is not correctly defined, the setting is made as a switch that
+    defaults to `off`. If the bounds of a numerical setting are not defined, the
+    min is [1] and the max is [10]. *)
+let cur_settings =
+  let rec make_settings = function
+    | h :: t ->
+        (try
+           let num_params = String.split_on_char ' ' h in
+           let len = List.length num_params in
+           let default =
+             if len >= 1 then int_of_string (List.hd num_params)
+             else failwith "No default"
+           in
+           let min_val =
+             if len >= 2 then
+               match int_of_string_opt (List.nth num_params 1) with
+               | Some x -> x
+               | None -> 1
+             else 1
+           in
+           let max_val =
+             if len >= 3 then
+               match int_of_string_opt (List.nth num_params 2) with
+               | Some x -> x
+               | None -> 10
+             else 10
+           in
+           Settings.num default min_val max_val
+         with Failure _ -> (
+           match h with
+           | "ON" -> Settings.switch true
+           (* Default is switch set to `off` *)
+           | "OFF" | _ -> Settings.switch false))
+        :: make_settings t
+    | [] -> []
+  in
+  make_settings setting_defaults
+
+(* Aliases for settings to make code more readable *)
+
+(** [dev_mode] is a setting that indicates whether or not to display extra
+    debuggin information like the player position, framecount, etc. when running
+    the game loop. *)
+let dev_mode = List.nth cur_settings 0
+
+(** [default_lives] is a setting representing the number of lives the player
+    should start off with. *)
+let default_lives = List.nth cur_settings 1
+
+(** [narrator_on] is a setting that indicates whether or not to display narrator
+    text before levels. *)
+let narrator_on = List.nth cur_settings 2
 
 (** [reset_settings ()] resets the current settings to their defaults. *)
 let reset_settings () =
-  let rec reset_settings_aux num = function
+  let rec reset_settings_aux = function
     | h :: t ->
-        cur_settings.(num) <-
-          (match h with
-          | "ON" -> true
-          | "OFF" -> false
-          | _ -> false);
-        reset_settings_aux (num + 1) t
+        Settings.reset h;
+        reset_settings_aux t
     | [] -> ()
   in
-  reset_settings_aux 0 setting_defaults
-
-let () = reset_settings ()
+  reset_settings_aux cur_settings
 
 (** [settings_button indicator selected cursor text] is a formatted string
     representing a button labeled [text]. [indicator] is whether the text should
@@ -215,20 +254,31 @@ let settings_button indicator selected cursor text =
     the option corresponding to [cursor_x]. *)
 let print_settings_item cursor_x cursor_y num text =
   let open ANSITerminal in
-  (* Use brighter color if selected *)
+  (* [color] is a brighter color if the item is selected. *)
   let color = if num = cursor_y then Foreground Default else white in
-  (* Print indicator arrow if selected *)
-  let indicator =
+  (* [indicator_str] is the indicator arrow if the item is selected. Otherwise,
+     it is whitespace. *)
+  let indicator_str =
     if num = cursor_y then sprintf [ Blink; Bold; color ] "> " else "  "
   in
-  printf [ Bold; color ] "%s%s %s\n\n" indicator
+  (* [setting] is the setting being displayed *)
+  let setting = List.nth cur_settings num in
+  printf [ Bold; color ] "%s%s %s\n\n" indicator_str
     (sprintf [ Bold; color ] "%s" text)
-    (* (if num = cursor_y then *)
-    (sprintf [] "<%s|%s>"
-       (settings_button (num = cursor_y) cur_settings.(num) (cursor_x = 0) "ON")
-       (settings_button (num = cursor_y)
-          (not cur_settings.(num))
-          (cursor_x = 1) "OFF"))
+    (if Settings.is_switch setting then
+       (* Print switch if setting is a switch *)
+       sprintf [] "<%s|%s>"
+         (settings_button (num = cursor_y) (Settings.is_on setting)
+            (cursor_x = 0) "ON")
+         (settings_button (num = cursor_y)
+            (not (Settings.is_on setting))
+            (cursor_x = 1) "OFF")
+     else
+       (* Print numerical if setting is numerical *)
+       sprintf [] " %s %i %s "
+         (settings_button (num = cursor_y) false (cursor_x = 0) "<")
+         (Settings.value setting)
+         (settings_button (num = cursor_y) false (cursor_x = 1) ">"))
 
 (** [print_settings cursor] prints the settings screen with item number [cursor]
     selected. *)
@@ -279,6 +329,7 @@ let print_game_over () =
       print_newline ())
     game_over_msg;
   spaces ((window_width * 2) - 29);
+  new_lines 10;
   Unix.sleep 2;
   flush stdout;
   raise (Failure "Game Over")
@@ -301,6 +352,10 @@ let print_levels_screen cursor_x cursor_y =
   erase Screen;
   spaces ((2 * window_width) - 6);
   print_string [ Reset; Bold; blue; on_white ] "   LEVELS   ";
+  new_lines 2;
+  spaces ((2 * window_width) - 35);
+  print_string [ white ]
+    "Choose a level to play, or select the level editor to create your own.";
   new_lines 4;
   let x_spacing =
     ((4 * window_width) - (levels_screen_cols * 10)) / (levels_screen_cols + 1)
@@ -325,6 +380,26 @@ let print_levels_screen cursor_x cursor_y =
 (* ===== NARRATOR ===== *)
 
 (* ===== END OF NARRATOR ===== *)
+
+(* ===== GAMEPLAY ===== *)
+
+(** [cur_lvl] is the level that is currently loaded. *)
+let cur_lvl = ref (Level.init "data/test.csv")
+
+(** [editor_lvl] is the level modified by the level editor. *)
+let editor_lvl = ref (Level.empty ~w:30 ~h:20 ())
+
+(** [player] is the current player. *)
+let player = Player.init (Point.init 1 1) (Settings.value default_lives)
+
+(** [reset_game ()] resets the level back to the starting level and resets
+    player attributes like their position and number of lives. *)
+let reset_game () =
+  cur_lvl := Level.init "data/test.csv";
+  Player.set_lives player (Settings.value default_lives);
+  Player.set_pos player (Point.init 1 1)
+
+(* ===== END OF GAMEPLAY ===== *)
 
 (** [info] displays basic information about the game and how to play. *)
 let rec info () =
@@ -375,12 +450,17 @@ and settings cursor_x cursor_y =
         (* Reset buttons resets settings to defaults *)
         reset_settings ();
         settings cursor_x cursor_y)
-      else (
+      else
+        let selected = List.nth cur_settings cursor_y in
         (match cursor_x with
-        | 0 -> cur_settings.(cursor_y) <- true
-        | 1 -> cur_settings.(cursor_y) <- false
+        | 0 ->
+            if Settings.is_num selected then Settings.dec selected
+            else if Settings.is_switch selected then Settings.turn_on selected
+        | 1 ->
+            if Settings.is_num selected then Settings.inc selected
+            else if Settings.is_switch selected then Settings.turn_off selected
         | _ -> ());
-        settings cursor_x cursor_y)
+        settings cursor_x cursor_y
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->
       settings cursor_x (min (cursor_y + 1) (List.length setting_names + 1))
@@ -408,9 +488,9 @@ and levels_screen cursor_x cursor_y =
         let level_num = 1 + cursor_x + (cursor_y * levels_screen_cols) in
         (* Only level 1 is currently implemented *)
         if level_num = 1 then (
+          reset_game ();
           cur_lvl :=
-            Level.init (Printf.sprintf "data/levels/level%i.csv" level_num);
-          Player.set_pos player (Point.init 1 1));
+            Level.init (Printf.sprintf "data/levels/level%i.csv" level_num));
         game_loop ()
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->
@@ -528,7 +608,7 @@ and narrator file =
               | 'b' -> menu 0
               | _ -> Lwt.return_unit))
   in
-  narrator_aux 1
+  if Settings.is_on narrator_on then narrator_aux 1 else Lwt.return_unit
 
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
@@ -539,6 +619,7 @@ and menu cursor =
   | '\n' | ' ' -> (
       match cursor with
       | 0 ->
+          reset_game ();
           let* () = narrator "data/narrator/level1.txt" in
           game_loop ()
       | 1 -> levels_screen 0 0
@@ -555,44 +636,42 @@ and menu cursor =
 
 (** [game_loop ()] steps forward the main game loop that occurs every frame. *)
 and game_loop () =
-  try
-    (* Print game over screen if the player has reached 0 lives*)
-    let curr_lives = Player.lives player in
-    if curr_lives = -1 || curr_lives < -1 then print_game_over ();
+  (* Print game over screen if the player has reached 0 lives*)
+  if Player.lives player <= 0 then print_game_over ();
 
-    (* Adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651,
-       lines 8-22, accessed 12/5/24 *)
-    (* Waiting to draw next frame *)
-    let frame_pause = Lwt_unix.sleep frame_time in
-    (* Waiting for user input *)
-    let input_pause =
-      let* () = Lwt_unix.sleep frame_time in
-      Lwt.return None
-    in
-    (* [key_stroke] is the user's input keystroke, if any *)
-    let key_stroke =
-      let* x = Lwt_io.(read_char stdin) in
-      Lwt.return (Some x)
-    in
+  (* Adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651, lines
+     8-22, accessed 12/5/24 *)
+  (* Waiting to draw next frame *)
+  let frame_pause = Lwt_unix.sleep frame_time in
+  (* Waiting for user input *)
+  let input_pause =
+    let* () = Lwt_unix.sleep frame_time in
+    Lwt.return_none
+  in
+  (* [key_stroke] is the user's input keystroke, if any *)
+  let key_stroke =
+    let* x = Lwt_io.(read_char stdin) in
+    Lwt.return (Some x)
+  in
 
-    let* () = frame_pause in
-    Display.draw_level !cur_lvl player window_width window_height;
-    (* Print extras if developer mode is on *)
-    if cur_settings.(0) then (
-      Printf.printf "Player Position: %s\n"
-        (Point.to_string (Player.pos player));
-      print_endline ("Frame: " ^ string_of_int !frames));
-    frames := (1 + !frames) mod fps;
-    (* [input] is some character if there was input, otherwise [None]. *)
-    let* input = Lwt.pick [ input_pause; key_stroke ] in
-    match Input.parse_input input with
-    | Quit -> quit ()
-    | Back -> menu 0
-    | x ->
-        Level.update_player player !cur_lvl x;
-        Level.update_enemies !cur_lvl player;
-        game_loop ()
-  with Failure _ -> quit ()
+  let* () = frame_pause in
+  Display.draw_level !cur_lvl player window_width window_height;
+  (* Print extras if developer mode is on *)
+  if Settings.is_on dev_mode then (
+    Printf.printf "Player Position: %s\n" (Point.to_string (Player.pos player));
+    print_endline ("Frame: " ^ string_of_int !frames));
+  frames := (1 + !frames) mod fps;
+  (* [input] is some character if there was input, otherwise [None]. *)
+  let* input = Lwt.pick [ input_pause; key_stroke ] in
+  match Input.parse_input input with
+  | Quit -> quit ()
+  | Back -> menu 0
+  | x ->
+      (try
+         Level.update_player player !cur_lvl x;
+         Level.update_enemies !cur_lvl player
+       with Failure _ -> print_game_over ());
+      game_loop ()
 
 (* Run program *)
 let () =

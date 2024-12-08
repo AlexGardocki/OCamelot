@@ -25,6 +25,9 @@ let make_test expected actual name printer =
     floor at y = 9. *)
 let floor_lvl = Level.init "../data/empty_level.csv"
 
+(** [to_unit f x] causes the same side effects as [f x], but it returns [unit]. *)
+let to_unit f x = ignore (f x)
+
 (* ===== END OF UTILITY FUNCTIONS ===== *)
 
 (* ===== LIST TESTS ===== *)
@@ -296,7 +299,7 @@ let no_jump_tests =
 
 (* ===== END OF PHYSICS TESTS ===== *)
 
-(* ===== I/O TESTS ===== *)
+(* ===== INPUT TESTS ===== *)
 
 (** [input_times num key] is the result of parsing [key] into an input after
     parsing it [num] times. Requires [num] is greater than or equal to [1]. *)
@@ -307,9 +310,9 @@ let input_times num key =
   done;
   Input.parse_input (Some key)
 
-(** [input_test (key, expected)] tests if the character [key] is parsed into the
-    input [expected]. *)
-let input_test (key, expected) =
+(** [single_input_test (key, expected)] tests if the character [key] is parsed
+    into the input [expected]. *)
+let single_input_test (key, expected) =
   "'" ^ Char.escaped key ^ "' maps to " ^ Input.to_string expected >:: fun _ ->
   assert_equal expected (input_times 1 key) ~printer:Input.to_string
 
@@ -326,8 +329,8 @@ let mappings =
     ('b', Input.Back);
   ]
 
-(** [input_tests] test that all mapped keys parse to the correct input. *)
-let input_tests = List.map input_test mappings
+(** [single_input_tests] test that all mapped keys parse to the correct input. *)
+let single_input_tests = List.map single_input_test mappings
 
 (** [double_input_test key] tests if the second input is ignored when [key] is
     inputted twice. *)
@@ -352,7 +355,176 @@ let triple_input_test (key, expected) =
     after three inputs. *)
 let triple_input_tests = List.map triple_input_test mappings
 
-(* ===== END OF I/O TESTS ===== *)
+(* ===== END OF INPUT TESTS ===== *)
+
+(* ===== SETTINGS TESTS ===== *)
+
+(** [random_num_setting default min_val max_val inputs] is a numerical setting
+    with default value [default], minimum value [min_val], and maximum value
+    [max_val]. It has been randomly incremented and decremented based on
+    [inputs]. *)
+let random_num_setting default min_val max_val inputs =
+  let setting = Settings.num default min_val max_val in
+  List.iter
+    (fun x -> if x then Settings.dec setting else Settings.inc setting)
+    inputs;
+  setting
+
+(** [make_num_setting_test f name] is a test with name [name] that tests [f] on
+    a set of 1000 random numerical settings. *)
+let make_num_setting_test f name =
+  QCheck2.Test.make ~count:1000 ~name
+    ~print:QCheck.Print.(quad int int int (list bool))
+    QCheck2.Gen.(
+      let* min_val = -100 -- 100 in
+      let* max_val = min_val -- 100 in
+      quad (min_val -- max_val) (return min_val) (return max_val) (list bool))
+    (fun (default, min_val, max_val, inputs) ->
+      f
+        (random_num_setting default min_val max_val inputs)
+        (default, min_val, max_val))
+
+(** [expects_num] is a list of settings functions that expect a numerical
+    setting as input. *)
+let expects_num =
+  let open Settings in
+  [ to_unit value; to_unit inc; to_unit dec ]
+
+(** [expect_num_test] tests that [Invalid_argument] is raised when a function
+    that expects a numerical setting is given a non-numerical setting. *)
+let expect_num_test =
+  let setting = Settings.switch true in
+  let raises_inv_arg f =
+    try
+      f setting;
+      false
+    with Invalid_argument _ -> true
+  in
+  "Raises when a numerical setting is expected but not given" >:: fun _ ->
+  assert_equal true
+    (List.fold_left ( && ) true (List.map raises_inv_arg expects_num))
+    ~printer:string_of_bool
+
+(** [expects_switch] is a list of settings functions that expect a switch
+    setting as input. *)
+let expects_switch =
+  let open Settings in
+  [ to_unit is_on; to_unit turn_off; to_unit turn_on ]
+
+(** [expect_switch_test] tests that [Invalid_argument] is raised when a function
+    that expects a switch setting is given a non-switch setting. *)
+let expect_switch_test =
+  let setting = Settings.num 5 1 10 in
+  let raises_inv_arg f =
+    try
+      f setting;
+      false
+    with Invalid_argument _ -> true
+  in
+  "Raises when a switch setting is expected but not given" >:: fun _ ->
+  assert_equal true
+    (List.fold_left ( && ) true (List.map raises_inv_arg expects_switch))
+    ~printer:string_of_bool
+
+(** [reset_num_test setting (default, min_val, max_val)] tests that given a
+    numerical setting [setting] with default value [default], if it is reset,
+    then its value will be equal to [default]. *)
+let reset_num_test setting (default, _, _) =
+  Settings.reset setting;
+  Settings.value setting = default
+
+(** [reset_num_tests] test that resetting a numerical setting returns it to its
+    default value. *)
+let reset_num_tests =
+  make_num_setting_test reset_num_test "reset numerical setting test"
+
+(** [reset_switch_tests] tests that resetting a switch setting returns it to its
+    default value. *)
+let reset_switch_tests =
+  let open Settings in
+  let switches =
+    [
+      (switch true, true);
+      (switch false, false);
+      (switch true, true);
+      (switch false, false);
+    ]
+  in
+  let make_reset_switch_test (switch, default) =
+    "reset switch setting test" >:: fun _ ->
+    assert_equal default
+      (reset switch;
+       is_on switch)
+      ~printer:string_of_bool
+  in
+  turn_off (fst (List.hd switches));
+  turn_on (fst (List.nth switches 1));
+  List.map make_reset_switch_test switches
+
+(** [is_switch_tests] test that switch settings are identified as switch
+    settings. *)
+let is_switch_tests =
+  let make_is_switch_test switch =
+    "is switch setting test" >:: fun _ ->
+    assert_equal true (Settings.is_switch switch) ~printer:string_of_bool
+  in
+  List.map make_is_switch_test [ Settings.switch true; Settings.switch false ]
+
+(** [not_num_tests] test that switch settings are not identified as numerical
+    settings. *)
+let not_num_tests =
+  let make_not_num_test switch =
+    "not numerical setting test" >:: fun _ ->
+    assert_equal false (Settings.is_num switch) ~printer:string_of_bool
+  in
+  List.map make_not_num_test [ Settings.switch true; Settings.switch false ]
+
+(** [is_num_test setting (default, min_val, max_val)] tests that a numerical
+    setting [setting] is identified as a numerical setting. *)
+let is_num_test setting _ = Settings.is_num setting
+
+(** [is_num_tests] test that numerical settings are identified as such. *)
+let is_num_tests = make_num_setting_test is_num_test "is numerical setting test"
+
+(** [not_switch_test setting (default, min_val, max_val)] tests that a numerical
+    setting [setting] is not identified as a switch setting. *)
+let not_switch_test setting _ = not (Settings.is_switch setting)
+
+(** [not_switch_tests] test that numerical settings are not identified as switch
+    settings. *)
+let not_switch_tests =
+  make_num_setting_test not_switch_test "not switch setting test"
+
+(** [max_num_test setting (default, min_val, max_val)] tests that given a
+    numerical setting [setting] with max value [max_val], if it is incremented
+    repeatedly, its value will eventually reach but not exceed [max_val]. *)
+let max_num_test setting (_, min_val, max_val) =
+  for x = 0 to max_val - min_val + 1 do
+    Settings.inc setting
+  done;
+  Settings.value setting = max_val
+
+(** [max_num_tests] test that if a setting is incremented repeatedly, its value
+    will eventually reach but not go above its maximum. *)
+let max_num_tests =
+  make_num_setting_test max_num_test "max value of numerical setting test"
+
+(** [min_num_test setting (default, min_val, max_val)] tests that given a
+    numerical setting [setting] with minimum value [min_val], if it is
+    decremented repeatedly, its value will eventually reach but not go below
+    [min_val]. *)
+let min_num_test setting (_, min_val, max_val) =
+  for x = 0 to max_val - min_val + 1 do
+    Settings.dec setting
+  done;
+  Settings.value setting = min_val
+
+(** [min_num_tests] test that if a setting is decremented repeatedly, its value
+    will eventually reach but not go below its minimum. *)
+let min_num_tests =
+  make_num_setting_test max_num_test "min value of numerical setting test"
+
+(* ===== END OF SETTINGS TESTS ===== *)
 
 (* ===== COIN TESTS ===== *)
 
@@ -409,17 +581,17 @@ let no_collect_test ((x, y), value) =
 let no_collect_tests =
   random_coin_test "coins cannot be collected twice" no_collect_test
 
-(** [reset_test ((x, y), value)] tests that a coin with position [(x, y)] and
-    value [value] can be collected after being collected and reset. *)
-let reset_test ((x, y), value) =
+(** [reset_coin_test ((x, y), value)] tests that a coin with position [(x, y)]
+    and value [value] can be collected after being collected and reset. *)
+let reset_coin_test ((x, y), value) =
   let c = Powerup.init (Point.of_pair (x, y)) ~value "Coin" in
   ignore (Powerup.collect c);
   Powerup.reset c;
   Powerup.collect c
 
-(** [reset_tests] test that coins can be collected after being collected and
-    reset. *)
-let reset_tests = random_coin_test "coin reset test" reset_test
+(** [reset_coin_tests] test that coins can be collected after being collected
+    and reset. *)
+let reset_coin_tests = random_coin_test "coin reset test" reset_coin_test
 
 (* ===== END OF COIN TESTS ===== *)
 
@@ -466,6 +638,12 @@ let level_gen_tests =
 let physics_tests =
   [ end_momentum_test ] @ stationary_tests @ max_jump_tests @ jump_lim_tests
 
+let input_tests = single_input_tests @ double_input_tests @ triple_input_tests
+
+let settings_tests =
+  [ expect_num_test; expect_switch_test ]
+  @ reset_switch_tests @ is_switch_tests @ not_num_tests
+
 let qcheck_tests =
   QCheck_runner.to_ounit2_test_list
     [
@@ -478,12 +656,17 @@ let qcheck_tests =
       coin_value_tests;
       collect_tests;
       no_collect_tests;
-      reset_tests;
+      reset_coin_tests;
+      reset_num_tests;
+      is_num_tests;
+      not_switch_tests;
+      max_num_tests;
+      min_num_tests;
     ]
 
 let tests =
   "test suite"
-  >::: list_tests @ level_gen_tests @ physics_tests @ input_tests
-       @ double_input_tests @ triple_input_tests @ qcheck_tests
+  >::: list_tests @ level_gen_tests @ physics_tests @ input_tests @ qcheck_tests
+       @ settings_tests
 
 let _ = run_test_tt_main tests
