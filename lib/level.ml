@@ -103,14 +103,10 @@ let update_player player lvl input =
   | Input.Left -> move player (-1) 0 lvl
   | Input.Right -> move player 1 0 lvl
   | _ -> ());
-  if Player.is_invulnerable player then Player.dec_invul_time player;
-  if is_enemy lvl (Player.pos player) then
-    if not (Player.is_invulnerable player) then (
-      Player.decrement_lives player;
-      Player.make_invulnerable player;
-      let lives = Player.lives player in
-      Printf.printf "Lives: %d" lives;
-      if lives <= 0 then raise (Failure "Died"))
+  if Player.is_invulnerable player then Player.dec_invul_time player
+  else if is_enemy lvl (Player.pos player) then (
+    Player.decrement_lives player;
+    Player.make_invulnerable player)
 
 (** [remove_enemy lvl enemy] removes [enemy] from [lvl]. *)
 let rec remove_enemy lvl enemy =
@@ -134,9 +130,7 @@ let update_enemies lvl player =
     lvl.enemies;
   List.iter
     (fun enemy ->
-      let dead =
-        Enemy.update enemy lvl.width (is_collision lvl) (Player.pos player)
-      in
+      let dead = Enemy.update enemy lvl.width (is_collision lvl) player in
       if dead then remove_enemy lvl enemy)
     lvl.enemies
 
@@ -177,6 +171,8 @@ let init path =
                   acc := add_enemy !acc (Enemy.init_frog (Point.init x y))
                 else if name = "cannon" then
                   acc := add_enemy !acc (Enemy.init_cannon (Point.init x y))
+                else if name = "bat" then
+                  acc := add_enemy !acc (Enemy.init_bat (Point.init x y))
                 else acc := add_enemy !acc (Enemy.init (Point.init x y))
               else if String.starts_with ~prefix:"P" c then
                 acc := add_powerup !acc (Powerup.init (Point.init x y) name))

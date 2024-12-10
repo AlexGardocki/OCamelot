@@ -667,32 +667,35 @@ and menu cursor =
 
 (** [game_loop ()] steps forward the main game loop that occurs every frame. *)
 and game_loop () =
-  (* Print game over screen if the player has reached 0 lives *)
-  if Player.lives player <= 0 then game_over ()
-  else
-    (* Waiting to draw next frame *)
-    let frame_pause = Lwt_unix.sleep frame_time in
-    let input = get_input frame_time in
+  (* Waiting to draw next frame *)
+  let frame_pause = Lwt_unix.sleep frame_time in
+  let input = get_input frame_time in
 
-    let* () = frame_pause in
-    Display.draw_level !cur_lvl player window_width window_height;
-    (* Print extras if developer mode is on *)
-    if Settings.is_on dev_mode then (
-      Printf.printf "Player Position: %s\n"
-        (Point.to_string (Player.pos player));
-      print_endline ("Frame: " ^ string_of_int !frames));
-    frames := (1 + !frames) mod fps;
-    (* [input] is some character if there was input, otherwise [None]. *)
-    let* input = Lwt.pick input in
-    match Input.parse_input input with
-    | Quit -> quit ()
-    | Back -> menu 0
-    | x -> (
-        try
-          Level.update_player player !cur_lvl x;
-          Level.update_enemies !cur_lvl player;
-          game_loop ()
-        with Failure _ -> game_over ())
+  let* () = frame_pause in
+  Display.draw_level !cur_lvl player window_width window_height;
+  (* Print extras if developer mode is on *)
+  if Settings.is_on dev_mode then (
+    Printf.printf "Player Position: %s\n" (Point.to_string (Player.pos player));
+    print_endline ("Frame: " ^ string_of_int !frames));
+  frames := (1 + !frames) mod fps;
+  (* [input] is some character if there was input, otherwise [None]. *)
+  let* input = Lwt.pick input in
+  match Input.parse_input input with
+  | Quit -> quit ()
+  | Back -> menu 0
+  | x ->
+      let start_lives = Player.lives player in
+      Level.update_player player !cur_lvl x;
+      Level.update_enemies !cur_lvl player;
+      if Player.lives player <= 0 then
+        (* Print game over screen if the player has reached 0 lives *)
+        game_over ()
+      else if start_lives > Player.lives player then (
+        let* () = Lwt_unix.sleep 1.0 in
+        (* DO LIFE ANIMATION HERE *)
+        Player.set_pos player (Point.init 1 1);
+        game_loop ())
+      else game_loop ()
 
 (* Run program *)
 let () =
