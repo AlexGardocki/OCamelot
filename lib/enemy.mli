@@ -1,39 +1,40 @@
 type t
-(** The abstract type representing an enemy in the game. *)
+(** [t] is the type of an enemy. It stores the enemy's position, species, and
+    other characteristics. *)
 
 val init : Point.t -> t
-(** [init pos] initializes an enemy at position [pos]. *)
+(** [init pos] is an goomba enemy at position [pos]. *)
+
+val init_cannon : Point.t -> t
+(** [init_cannon pos] is a cannon enemy at position [pos]. *)
 
 val init_projectile : Point.t -> int -> t
-(** [init pos dir] initializes a projectile enemy at position [pos] in direction
-    [dir]. *)
+(** [init pos dir] is a projectile enemy at position [pos] in direction [dir]. *)
 
 val init_frog : Point.t -> t
-(** [init pos] initializes a frog enemy at position [pos]. *)
+(** [init pos] is a frog enemy at position [pos]. *)
 
 val to_string : t -> string
-(** [to_string t] returns a string representation of the enemy [t]. *)
+(** [to_string t] is a string representation of the enemy [t]. *)
 
 val string_rep : t -> string
-(** [string_rep t] returns a string to be displayed onto the terminal of enemy
-    [t]*)
+(** [string_rep t] is a string representation of [t] for displaying the enemy on
+    the terminal. *)
 
 val pos : t -> Point.t
-(** [pos t] returns the current position of the enemy [t]. *)
+(** [pos t] is the current position of the enemy [t]. *)
 
 val dir : t -> int
-(** [dir t] returns the current direction of the enemy [t]. *)
+(** [dir t] is the current direction of the enemy [t]. *)
 
-val is_alive : t -> bool
-(** [is_alive t] returns if the current enemy [t] is alive*)
+val is_shooting : t -> bool
+(** [is_shooting t] is [true] if [t] is currently shooting a projectile.
+    Otherwise, it is [false]. If [t] cannot shoot projectiles, it is always
+    [false]. *)
 
-val shoots_projectiles : t -> bool
-(** [shoots_projectiles t] returns true if an enemy [t] shoots a projectile or
-    not*)
-
-val update : t -> int -> (Point.t -> bool) -> Point.t -> unit
-(** [update t level_width is_collision player_pos] updates the enemy [t], moving
-    it randomly forward or backward by 2 units every other frame. [level_width]
-    is the width of the level, and [is_collision] is a function that checks for
-    collisions at a given position. [player_pos] is included for enemy death
-    calculation. *)
+val update : t -> int -> (Point.t -> bool) -> Point.t -> bool
+(** [update t level_width is_collision player_pos] updates the position and
+    behavior of the enemy [t]. It is [true] if the enemy died and [false]
+    otherwise. [level_width] is the width of the level the enemy is in, and
+    [is_collision] is a function that checks for collisions at a given position.
+    [player_pos] is included for enemy death calculation. *)

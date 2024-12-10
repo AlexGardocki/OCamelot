@@ -22,8 +22,8 @@ let make_test expected actual name printer =
   name ^ "_test" >:: fun _ -> assert_equal expected actual ~printer
 
 (** [floor_lvl] is a level that is empty except for a layer of blocks for the
-    floor at y = 9. *)
-let floor_lvl = Level.init "../data/empty_level.csv"
+    floor at y = 9. It has width [40] and height [10]. *)
+let floor_lvl = Level.init "../data/test/empty_level.csv"
 
 (** [to_unit f x] causes the same side effects as [f x], but it returns [unit]. *)
 let to_unit f x = ignore (f x)
@@ -595,6 +595,50 @@ let reset_coin_tests = random_coin_test "coin reset test" reset_coin_test
 
 (* ===== END OF COIN TESTS ===== *)
 
+(* ===== ENEMY TESTS ===== *)
+
+(** [random_enemy_test name f] is a qcheck test with name [name] that tests [f]
+    on 1000 random enemies. *)
+let random_enemy_test name =
+  QCheck2.Test.make ~count:1000 ~name
+    ~print:QCheck.Print.(pair (pair int int) int)
+    QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 10)) (int_bound 3))
+
+(** [make_random_enemy (p, species)] is an enemy at position [p] with a species
+    corresponding to [species]. *)
+let make_random_enemy (p, species) =
+  let pos = Point.of_pair p in
+  match species with
+  | 0 -> Enemy.init_cannon pos
+  | 1 -> Enemy.init_frog pos
+  | 2 -> Enemy.init_projectile pos 1
+  | _ -> Enemy.init pos
+
+(** [enemy_dies_test p] tests that an enemy at [p] will die if there is a player
+    also at [p]. *)
+(* let enemy_dies_test (p, s) = let pos = Point.of_pair p in let enemy =
+   make_random_enemy (p, s) in Enemy.update enemy 40 (Level.is_collision
+   floor_lvl) pos; Enemy.is_alive enemy = false *)
+
+(** [enemy_dies_tests] test that enemies die if there is a player in the same
+    position. *)
+(* let enemy_dies_tests = random_enemy_test "enemy dies test" enemy_dies_test *)
+
+let enemy_to_string_test (expected, enemy) =
+  "enemy to string test" >:: fun _ ->
+  assert_equal expected (Enemy.to_string enemy) ~printer:Fun.id
+
+let enemy_to_string_tests =
+  List.map enemy_to_string_test
+    [
+      ("Enemy (Goomba) at (2,5)", Enemy.init (Point.init 2 5));
+      ("Enemy (Cannon) at (5,5)", Enemy.init_cannon (Point.init 5 5));
+      ("Enemy (Frog) at (7,1)", Enemy.init_frog (Point.init 7 1));
+      ("Enemy (Projectile) at (5,4)", Enemy.init_projectile (Point.init 5 4) 1);
+    ]
+
+(* ===== END OF ENEMY TESTS ===== *)
+
 let list_tests =
   (* blocks & enemies list of [empty] are both [[]] *)
   get_test [] []
@@ -644,6 +688,8 @@ let settings_tests =
   [ expect_num_test; expect_switch_test ]
   @ reset_switch_tests @ is_switch_tests @ not_num_tests
 
+let enemy_tests = enemy_to_string_tests
+
 let qcheck_tests =
   QCheck_runner.to_ounit2_test_list
     [
@@ -662,11 +708,12 @@ let qcheck_tests =
       not_switch_tests;
       max_num_tests;
       min_num_tests;
+      (* enemy_dies_tests; *)
     ]
 
 let tests =
   "test suite"
   >::: list_tests @ level_gen_tests @ physics_tests @ input_tests @ qcheck_tests
-       @ settings_tests
+       @ settings_tests @ enemy_tests
 
 let _ = run_test_tt_main tests

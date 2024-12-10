@@ -1,5 +1,3 @@
-Random.self_init ()
-
 type t = {
   blocks : Block.t list;
   mutable enemies : Enemy.t list;
@@ -68,15 +66,6 @@ let rec enemy_at pos enemy_list =
   | h :: t -> if Enemy.pos h = pos then h else enemy_at pos t
   | _ -> raise (Failure "Not Found")
 
-(** [remove_index index enemy_list] is a helper function that takes a list
-    [enemy_list] and returns that same list with element at index [index]
-    removed. Raises [Failure "IOB"] if index is out of bounds *)
-let rec remove_index index enemy_list =
-  match enemy_list with
-  | [ h ] -> if index = 0 then [] else raise (Failure "IOB")
-  | h :: t -> if index = 0 then t else h :: remove_index (index - 1) t
-  | _ -> []
-
 (** [move player dx dy lvl] changes the position of the player [player] in [lvl]
     by [dx] in the x direction and [dy] in the y direction if the new position
     is open. *)
@@ -123,46 +112,53 @@ let update_player player lvl input =
       Printf.printf "Lives: %d" lives;
       if lives <= 0 then raise (Failure "Died"))
 
+(** [remove_enemy lvl enemy] removes [enemy] from [lvl]. *)
+let rec remove_enemy lvl enemy =
+  let rec remove_enemy_aux = function
+    | h :: t -> if h = enemy then t else h :: remove_enemy_aux t
+    | [] -> []
+  in
+  lvl.enemies <- remove_enemy_aux lvl.enemies
+
 let update_enemies lvl player =
   List.iter
     (fun enemy ->
       let enemy_pos = Enemy.pos enemy in
-      if Enemy.shoots_projectiles enemy && Random.int 100 < 2 then
+      if Enemy.is_shooting enemy then
+        (* Shoot cannon by creating projectile *)
         lvl.enemies <-
           Enemy.init_projectile
-            (Point.init
-               (Point.x enemy_pos + (2 * Enemy.dir enemy))
-               (Point.y enemy_pos))
+            (Point.translate enemy_pos (2 * Enemy.dir enemy) 0)
             (Enemy.dir enemy)
           :: lvl.enemies)
     lvl.enemies;
-  List.iteri
-    (fun i enemy ->
-      if not (Enemy.is_alive enemy) then
-        lvl.enemies <- remove_index i lvl.enemies
-      else Enemy.update enemy lvl.width (is_collision lvl) (Player.pos player))
+  List.iter
+    (fun enemy ->
+      let dead =
+        Enemy.update enemy lvl.width (is_collision lvl) (Player.pos player)
+      in
+      if dead then remove_enemy lvl enemy)
     lvl.enemies
 
+(** [init_dim csv] is a reference to an empty level with dimensions based on
+    [csv]. It also removes the dimensions row from [csv]. *)
+let init_dim csv =
+  let fst_r = List.nth (List.nth !csv 0) in
+  ref
+    (if fst_r 0 |> String.lowercase_ascii = "d" then
+       try
+         let w = fst_r 1 |> int_of_string in
+         let h = fst_r 2 |> int_of_string in
+         csv := List.tl !csv;
+         empty ~w ~h ()
+       with _ -> empty ()
+     else empty ())
+
 let init path =
-  let csv_orig = Csv.load path in
-  if csv_orig = [] then empty ()
+  let csv = ref (Csv.load path) in
+  if !csv = [] then empty ()
   else
-    let csv = ref csv_orig in
-    let acc =
-      let fst_r = List.nth (List.nth !csv 0) in
-      ref
-        (if fst_r 0 |> String.lowercase_ascii = "d" then (
-           try
-             csv := List.tl !csv;
-             empty
-               ~w:(fst_r 1 |> int_of_string)
-               ~h:(fst_r 2 |> int_of_string)
-               ()
-           with _ ->
-             csv := csv_orig;
-             empty ())
-         else empty ())
-    in
+    let acc = init_dim csv in
     List.iter
       (fun r ->
         let y = int_of_string (List.nth r 0) in
@@ -179,6 +175,8 @@ let init path =
                 in
                 if name = "frog" then
                   acc := add_enemy !acc (Enemy.init_frog (Point.init x y))
+                else if name = "cannon" then
+                  acc := add_enemy !acc (Enemy.init_cannon (Point.init x y))
                 else acc := add_enemy !acc (Enemy.init (Point.init x y))
               else if String.starts_with ~prefix:"P" c then
                 acc := add_powerup !acc (Powerup.init (Point.init x y) name))
