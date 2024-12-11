@@ -82,20 +82,24 @@ val add_enemy : t -> Enemy.t -> t
 val add_powerup : t -> Powerup.t -> t
 (** [add_powerup lvl powerup] is [lvl] with the added powerup [powerup]. *)
 
-val enemy_at : Point.t -> Enemy.t list -> Enemy.t
-(** [enemy_at pos enemy_list] returns the enemy from [enemy_list] at board
-    position [pos]. Raises [Failure "Not Found"] if enemy is non-existent*)
+val clear_pos : t -> Point.t -> t
+(** [clear_pos lvl p] is the same as [lvl] except all enemies, powerups, and
+    blocks at position [p] have been removed. *)
+
+val enemy_at : Point.t -> t -> Enemy.t
+(** [enemy_at pos lvl] returns the enemy from [lvl] at position [pos]. Raises
+    [Failure "Not Found"] if enemy is non-existent. *)
 
 val update_player : Player.t -> t -> Input.input -> unit
 (** [update_player pos lvl input] updates [player] in [lvl] based on the actions
     specified by [input]. *)
 
 val update_enemies : t -> Player.t -> unit
-(** [update_enemies lvl] updates the positions of all enemies in the level
-    [lvl]. *)
+(** [update_enemies lvl player] updates the positions of all enemies in the
+    level [lvl] containing [player]. *)
 
 val to_string : t -> string
 (** [to_string lvl] is a string representation of [lvl]. *)
 
 val to_csv : t -> string -> unit
-
+(** [to_csv lvl path] saves [lvl] as a csv file. *)

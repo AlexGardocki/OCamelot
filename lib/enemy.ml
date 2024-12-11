@@ -1,31 +1,70 @@
+Random.self_init ()
+
 type species =
   | Goomba
+  | Bat
   | Cannon
   | Projectile
   | Frog
+
+(** [species] is the type of an enemy's species. [Goomba]s move back and forth
+    and can be killed by stomping on them. [Bat]s are like [Goomba]s, except
+    they are not affected by gravity. [Cannon]s move back and forth and shoot
+    projectiles. They can be killed by stomping on them. [Projectile]s move in a
+    fixed direction until dying after a fixed amount of time passes or they
+    collide with something. [Frog]s move back and forth and jump periodically.
+    They cannot be killed. *)
 
 type t = {
   mutable pos : Point.t;
   mutable move_counter : int;
   mutable dir : int;
   species : species;
-  mutable is_alive : bool;
 }
+(** AF: The record [{pos = p; move_counter = c; dir = d; species = s}]
+    represents an enemy at position [p] of species [s]. If [d] is greater than
+    [0], it is facing to the right. If [d] is less than [0], it is facing to the
+    left. [c] defines the state of movement of the enemy based on its species. *)
 
-let init pos =
-  { pos; move_counter = 0; dir = 1; species = Cannon; is_alive = true }
+(** RI: Both the x-coordinate and y-coordinate of [p] must be non-negative. [c]
+    must also be non-negative. *)
 
-let init_frog pos =
-  { pos; move_counter = 0; dir = 1; species = Frog; is_alive = true }
+(* ===== SPECIES ATTRIBUTES ===== *)
+
+(** [move_time species] is how many frames it takes for an enemy of species
+    [species] to move. *)
+let move_time = function
+  | Goomba | Bat -> 8
+  | Cannon -> 20
+  | Frog -> 7
+  | Projectile -> 4
+
+(** [shoot_frequency] is how often enemies that shoot projectiles should shoot. *)
+let shoot_frequency = 2
+
+(** [projectile_life] is how many frames a projectile should last for. *)
+let projectile_life = 40
+
+(* ===== END OF SPECIES ATTRIBUTES ===== *)
+
+(** [init_with pos species] is an enemy with position [pos], move counter [0],
+    direction [1], and species [species]. *)
+let init_with pos species = { pos; move_counter = 0; dir = 1; species }
+
+let init pos = init_with pos Goomba
+let init_cannon pos = init_with pos Cannon
+let init_frog pos = init_with pos Frog
+let init_bat pos = init_with pos Bat
 
 let init_projectile pos dir =
-  { pos; move_counter = 0; dir; species = Projectile; is_alive = true }
+  { pos; move_counter = 0; dir; species = Projectile }
 
 let to_string t =
   let pos_str = Printf.sprintf "%s" (Point.to_string t.pos) in
   let species_str =
     match t.species with
     | Goomba -> "Goomba"
+    | Bat -> "Bat"
     | Cannon -> "Cannon"
     | Projectile -> "Projectile"
     | Frog -> "Frog"
@@ -35,93 +74,126 @@ let to_string t =
 let string_rep t =
   match t.species with
   | Goomba -> "G"
-  | Cannon -> "W"
+  | Bat -> "B"
+  | Cannon -> "C"
   | Projectile -> "-"
   | Frog -> "F"
 
 let pos t = t.pos
 let dir t = t.dir
-let shoots_projectiles t = t.species = Cannon
-let is_alive t = t.is_alive
+let is_shooting t = t.species = Cannon && Random.int 100 < shoot_frequency
 
 (** [try_horizontal_move t level_width is_collision dx] attempts to move enemy
     [t] horizontally by [dx], checking bounds and collisions. If possible,
     updates [t.pos]. Returns [true] if moved, [false] otherwise. *)
 let try_horizontal_move t level_width is_collision dx =
   let new_x = Point.x t.pos + dx in
-  if new_x >= 0 && new_x < level_width then
-    let new_pos = Point.init new_x (Point.y t.pos) in
-    if not (is_collision new_pos) then (
-      t.pos <- new_pos;
-      true)
-    else false
-  else false
+  let new_pos = Point.init new_x (Point.y t.pos) in
+  if is_collision new_pos || new_x < 0 || new_x >= level_width then false
+  else (
+    t.pos <- new_pos;
+    true)
 
 (** [try_vertical_move t is_collision dy] attempts to move enemy [t] vertically
     by [dy], checking collisions. No need to check width bounds here since
     vertical move doesn't change x. Returns [true] if moved, [false] otherwise. *)
 let try_vertical_move t is_collision dy =
   let new_y = Point.y t.pos + dy in
-  if new_y >= 0 then
-    let new_pos = Point.init (Point.x t.pos) new_y in
-    if not (is_collision new_pos) then (
-      t.pos <- new_pos;
-      true)
-    else false
-  else false
+  let new_pos = Point.init (Point.x t.pos) new_y in
+  if is_collision new_pos || new_y < 0 then false
+  else (
+    t.pos <- new_pos;
+    true)
 
-let update t level_width is_collision player_pos =
-  match t.species with
-  | Goomba ->
-      t.move_counter <- t.move_counter + 1;
-      if t.move_counter mod 8 = 0 then
-        if not (try_horizontal_move t level_width is_collision t.dir) then
-          t.dir <- -t.dir
-  | Cannon ->
-      t.move_counter <- t.move_counter + 1;
-      print_endline (Point.to_string player_pos);
-      print_endline (Point.to_string t.pos);
-      if Point.init (Point.x t.pos + 1) (Point.y t.pos) = player_pos then
-        t.is_alive <- false
-      else if Point.init (Point.x t.pos) (Point.y t.pos - 1) = player_pos then
-        t.is_alive <- false
-      else if t.move_counter mod 20 = 0 && t.is_alive then
-        if not (try_horizontal_move t level_width is_collision t.dir) then
-          t.dir <- -t.dir
-  | Projectile ->
-      t.move_counter <- t.move_counter + 1;
-      if t.move_counter < 30 && t.is_alive = true then
-        if t.move_counter mod 4 = 0 then
-          if
-            Point.x t.pos = Point.x player_pos
-            && Point.y t.pos = Point.y player_pos
-          then t.is_alive <- false
-          else
-            let new_x = Point.x t.pos + t.dir in
-            if new_x >= 0 && new_x < level_width then
-              let new_pos = Point.init new_x (Point.y t.pos) in
-              if not (is_collision new_pos) then t.pos <- new_pos
-              else t.is_alive <- false
-            else t.is_alive <- false
-        else ()
-      else t.is_alive <- false
-  | Frog ->
-      t.move_counter <- t.move_counter + 1;
-      let is_jump_turn = t.move_counter mod 4 = 0 in
+(** [is_stomped enemy player_pos] is [true] if [enemy] will be stomped by the
+    player at [player_pos]. Otherwise, it is [false]. *)
+let is_stomped enemy player_pos = Point.translate enemy.pos 0 (-1) = player_pos
 
-      (* Gravity check: if no block under frog, move it down *)
-      let below = Point.init (Point.x t.pos) (Point.y t.pos + 1) in
-      if not (is_collision below) then (* Move down one cell *)
-        t.pos <- below
-      else if (* If on ground, check jump turn *)
-              is_jump_turn then (
-        let above = Point.init (Point.x t.pos) (Point.y t.pos - 1) in
-        if not (is_collision above) then (* Jump up *)
-          t.pos <- above;
+(** [do_standard_mvmt enemy level_width is_collision] moves [enemy] based on a
+    standard movement pattern: the enemy moves in a direction until hitting an
+    object, after which it changes directions. *)
+let do_standard_mvmt enemy level_width is_collision =
+  if enemy.move_counter = 0 then
+    let blocked =
+      (* Try to move *)
+      not (try_horizontal_move enemy level_width is_collision enemy.dir)
+    in
+    if blocked then (* Turn around if blocked *)
+      enemy.dir <- -enemy.dir
 
-        (* Then try horizontal move *)
-        let new_x = Point.x t.pos + t.dir in
-        if new_x < 0 || new_x >= level_width then t.dir <- -t.dir
-        else
-          let new_pos = Point.init new_x (Point.y t.pos) in
-          if is_collision new_pos then t.dir <- -t.dir else t.pos <- new_pos)
+(** [update_goomba enemy level_width is_collision player_pos] updates [enemy]
+    and is [true] if [enemy] died. Otherwise, it is [false]. Requires [enemy] is
+    a goomba. *)
+let update_goomba enemy level_width is_collision player_pos =
+  enemy.move_counter <- enemy.move_counter mod move_time Goomba;
+
+  (* Gravity check: if no block under enemy, move it down *)
+  let fell = try_vertical_move enemy is_collision 1 in
+  if not fell then do_standard_mvmt enemy level_width is_collision;
+
+  (* Return whether player stomped on [enemy] *)
+  is_stomped enemy player_pos
+
+(** [update_bat enemy level_width is_collision player_pos] updates [enemy] and
+    is [true] if [enemy] died. Otherwise, it is [false]. Requires [enemy] is a
+    goomba. *)
+let update_bat enemy level_width is_collision player_pos =
+  enemy.move_counter <- enemy.move_counter mod move_time Bat;
+  do_standard_mvmt enemy level_width is_collision;
+  (* Return whether player stomped on [enemy] *)
+  is_stomped enemy player_pos
+
+(** [update_cannon enemy level_width is_collision player_pos] updates [enemy]
+    and is [true] if [enemy] died. Otherwise, it is [false]. Requires [enemy] is
+    a cannon. *)
+let update_cannon enemy level_width is_collision player_pos =
+  enemy.move_counter <- enemy.move_counter mod move_time Cannon;
+
+  (* Gravity check: if no block under enemy, move it down *)
+  let fell = try_vertical_move enemy is_collision 1 in
+  if not fell then do_standard_mvmt enemy level_width is_collision;
+
+  (* Return whether player stomped on [enemy] *)
+  is_stomped enemy player_pos
+
+(** [update_frog enemy level_width is_collision player_pos] updates [enemy] and
+    is [true] if [enemy] died. Otherwise, it is [false]. Requires [enemy] is a
+    frog. *)
+let update_frog enemy level_width is_collision player_pos =
+  enemy.move_counter <- enemy.move_counter mod move_time Frog;
+
+  (* Gravity check: if no block under frog, move it down *)
+  let fell = try_vertical_move enemy is_collision 1 in
+
+  (* Only jump if on ground *)
+  if (not fell) && enemy.move_counter = 0 then (
+    let above =
+      Point.init (Point.x enemy.pos) (max 0 (Point.y enemy.pos - 1))
+    in
+    if not (is_collision above) then (* Jump up *)
+      enemy.pos <- above;
+
+    (* Then try horizontal move *)
+    do_standard_mvmt enemy level_width is_collision);
+  false
+
+let update t level_width is_collision player =
+  let player_pos = Player.pos player in
+  t.move_counter <- t.move_counter + 1;
+  let enemy_died =
+    match t.species with
+    | Goomba -> update_goomba t level_width is_collision player_pos
+    | Bat -> update_goomba t level_width is_collision player_pos
+    | Cannon -> update_cannon t level_width is_collision player_pos
+    | Projectile ->
+        if t.move_counter > projectile_life then true
+        else if t.pos = player_pos then true
+        else if t.move_counter mod move_time Projectile = 0 then
+          not (try_horizontal_move t level_width is_collision t.dir)
+        else false
+    | Frog -> update_frog t level_width is_collision player_pos
+  in
+  if player_pos = t.pos && not (Player.is_invulnerable player) then (
+    Player.decrement_lives player;
+    Player.make_invulnerable player);
+  enemy_died
