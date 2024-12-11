@@ -60,11 +60,23 @@ let add_block lvl block = { lvl with blocks = block :: lvl.blocks }
 let add_enemy lvl enemy = { lvl with enemies = enemy :: lvl.enemies }
 let add_powerup lvl powerup = { lvl with powerups = powerup :: lvl.powerups }
 
-let rec enemy_at pos enemy_list =
-  match enemy_list with
-  | [ h ] -> h
-  | h :: t -> if Enemy.pos h = pos then h else enemy_at pos t
-  | _ -> raise (Failure "Not Found")
+let clear_pos lvl point =
+  let filter pos_func = List.filter (fun x -> point <> pos_func x) in
+  {
+    blocks = filter Block.pos lvl.blocks;
+    enemies = filter Enemy.pos lvl.enemies;
+    powerups = filter Powerup.pos lvl.powerups;
+    width = lvl.width;
+    height = lvl.height;
+  }
+
+let enemy_at pos lvl =
+  let rec enemy_at_aux enemies =
+    match enemies with
+    | h :: t -> if Enemy.pos h = pos then h else enemy_at_aux t
+    | [] -> raise (Failure "Not Found")
+  in
+  enemy_at_aux lvl.enemies
 
 (** [move player dx dy lvl] changes the position of the player [player] in [lvl]
     by [dx] in the x direction and [dy] in the y direction if the new position
@@ -109,7 +121,7 @@ let update_player player lvl input =
     Player.make_invulnerable player)
 
 (** [remove_enemy lvl enemy] removes [enemy] from [lvl]. *)
-let rec remove_enemy lvl enemy =
+let remove_enemy lvl enemy =
   let rec remove_enemy_aux = function
     | h :: t -> if h = enemy then t else h :: remove_enemy_aux t
     | [] -> []
