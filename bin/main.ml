@@ -413,6 +413,83 @@ let print_levels_screen cursor_x cursor_y =
 
 (* ===== END OF LEVELS SCREEN ===== *)
 
+(* ===== LEVEL EDITOR ===== *)
+
+(** [editor_lvl] is the level modified by the level editor. *)
+let editor_lvl = ref (Level.empty ~w:30 ~h:20 ())
+
+(** [tool_bar_1] is a list of the names of the tools available in the first tool
+    bar of the level editor. *)
+let tool_bar_1 = [ "Block"; "Goomba"; "Bat"; "Cannon"; "Frog" ]
+
+(** [tool_bar_2] is a list of the names of the tools available in the second
+    tool bar of the level editor. *)
+let tool_bar_2 = [ "Coin"; "???"; "???"; "???"; "Delete" ]
+
+(** [print_tool_bar selected] prints the level editor tool bar with the tool
+    corresponding to [selected] selected. *)
+let print_tool_bar selected =
+  let open ANSITerminal in
+  let print_tool_bar_aux tool_bar offset =
+    let spacing =
+      ((window_width * 4) - String.length (List.fold_left ( ^ ) "" tool_bar))
+      / List.length tool_bar
+      - 3
+    in
+    List.iteri
+      (fun i label ->
+        spaces spacing;
+        printf
+          (if selected = i + offset then [ on_white; black; Bold ] else [ Bold ])
+          "%i. %s"
+          ((i + offset) mod 10)
+          label)
+      tool_bar;
+    print_newline ()
+  in
+  print_tool_bar_aux tool_bar_1 1;
+  print_tool_bar_aux tool_bar_2 6
+
+(** [print_lvl_editor cursor_x cursor_y cam_x cam_y tool] prints the level
+    screen, including the toolbar, with the camera centered at [(cam_x, cam_y)],
+    the cursor pointing at [(cursor_x, cursor_y)], and the tool corresponding to
+    [tool] highlighted. *)
+let print_lvl_editor cursor_x cursor_y cam_x cam_y tool =
+  let open ANSITerminal in
+  let width, height = size () in
+  Display.draw_level_editor !editor_lvl (Point.init cam_x cam_y)
+    (Point.init cursor_x cursor_y)
+    width (height - 8);
+  for x = 1 to width do
+    print_string [ blue ] "-"
+  done;
+  print_newline ();
+  printf [] "Camera: (%i,%i), Cursor: (%i,%i)" cam_x cam_y cursor_x cursor_y;
+  print_newline ();
+  print_tool_bar tool;
+  print_endline
+    "Use the number keys to select a tool, and press `enter` to place.\n\
+     Press `b` to return to menu. Press `c` to clear the level.\n"
+
+(** [edit_lvl cursor_x cursor_y tool] modifies the editor level at
+    [(cursor_x, cursor_y)] based on [tool]. *)
+let edit_lvl cursor_x cursor_y tool =
+  let cursor_pos = Point.init cursor_x cursor_y in
+  (* TODO: Remove anything at [cursor_pos] *)
+  editor_lvl :=
+    match tool with
+    | 1 -> Level.add_block !editor_lvl (Block.init cursor_pos "")
+    | 2 -> Level.add_enemy !editor_lvl (Enemy.init cursor_pos)
+    | 3 -> Level.add_enemy !editor_lvl (Enemy.init_bat cursor_pos)
+    | 4 -> Level.add_enemy !editor_lvl (Enemy.init_cannon cursor_pos)
+    | 5 -> Level.add_enemy !editor_lvl (Enemy.init_frog cursor_pos)
+    | 6 -> Level.add_powerup !editor_lvl (Powerup.init cursor_pos "Coin")
+    | _ ->
+        (* Delete button: deletion should have already occurred *)
+        !editor_lvl
+
+(* ===== END OF LEVEL EDITOR ===== *)
+
 (* ===== NARRATOR ===== *)
 
 (** [print_narrator text] prints the narrator screen displaying [text]. *)
@@ -432,9 +509,6 @@ let print_narrator text =
 (** [cur_lvl] is the level that is currently loaded. *)
 let cur_lvl = ref (Level.init "data/test.csv")
 
-(** [editor_lvl] is the level modified by the level editor. *)
-let editor_lvl = ref (Level.empty ~w:30 ~h:20 ())
-
 (** [player] is the current player. *)
 let player = Player.init (Point.init 1 1) (Settings.value default_lives)
 
@@ -444,6 +518,11 @@ let reset_game () =
   cur_lvl := Level.init "data/test.csv";
   Player.set_lives player (Settings.value default_lives);
   Player.set_pos player (Point.init 1 1)
+
+(** [print_dev_info ()] prints extra information for developers. *)
+let print_dev_info () =
+  Printf.printf "Player Position: %s\n" (Point.to_string (Player.pos player));
+  print_endline ("Frame: " ^ string_of_int !frames)
 
 (* ===== END OF GAMEPLAY ===== *)
 
@@ -520,8 +599,7 @@ and levels_screen cursor_x cursor_y =
         menu 1
       else if cursor_y = levels_screen_rows then
         (* Level editor *)
-        level_editor (window_width / 2) (window_height / 2) (window_width / 2)
-          (window_height / 2)
+        level_editor 15 10 15 10 1
       else
         let level_num = 1 + cursor_x + (cursor_y * levels_screen_cols) in
         (* Only level 1 is currently implemented *)
@@ -543,63 +621,68 @@ and levels_screen cursor_x cursor_y =
 (** [level_editor cursor_x cursor_y cam_x cam_y] displays the level editor with
     the cursor at [cursor_x] and [cursor_y] and the camera centered at [cam_x]
     and [cam_y] in the editor level. *)
-and level_editor cursor_x cursor_y cam_x cam_y =
-  let window_height = window_height - 2 in
-  let level_pos =
-    Point.init
-      (cam_x + cursor_x - (window_width / 2))
-      (cam_y + cursor_y - (window_height / 2))
-  in
-  Display.draw_level_editor !editor_lvl (Point.init cam_x cam_y)
-    (Point.init cursor_x cursor_y)
-    window_width window_height;
-  print_back true;
-  print_endline "Press `b` to go back. Press `c` to clear the level.";
+and level_editor cursor_x cursor_y cam_x cam_y tool =
+  print_lvl_editor cursor_x cursor_y cam_x cam_y tool;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
   | '\n' | ' ' ->
-      if cursor_y = window_height + 1 then
-        (* Back button returns to levels screen *)
-        levels_screen 0 levels_screen_rows
-      else (
-        if Level.is_enemy !editor_lvl level_pos then
-          (* TODO: Remove enemy *)
-          editor_lvl := Level.add_block !editor_lvl (Block.init level_pos "")
-        else
-          (* TODO: Remove block *)
-          editor_lvl := Level.add_enemy !editor_lvl (Enemy.init level_pos);
-        level_editor cursor_x cursor_y cam_x cam_y)
-  | 's' | 'S' | 'B' ->
-      if cursor_y + 1 = window_height then
-        level_editor cursor_x cursor_y cam_x
-          (min (cam_y + 1) (Level.height !editor_lvl - (window_height / 2)))
-      else level_editor cursor_x (cursor_y + 1) cam_x cam_y
+      edit_lvl cursor_x cursor_y tool;
+      level_editor cursor_x cursor_y cam_x cam_y tool
+  | 's' | 'S' | 'B' -> move_editor_cursor cursor_x cursor_y cam_x cam_y tool 0 1
   | 'w' | 'W' | 'A' ->
-      if cursor_y - 1 = -1 then
-        level_editor cursor_x cursor_y cam_x
-          (max (cam_y - 1) (window_height / 2))
-      else level_editor cursor_x (cursor_y - 1) cam_x cam_y
-  | 'a' | 'D' ->
-      if cursor_x - 1 = -1 then
-        level_editor cursor_x cursor_y
-          (max (cam_x - 1) (window_width / 2))
-          cam_y
-      else level_editor (cursor_x - 1) cursor_y cam_x cam_y
-  | 'd' | 'C' ->
-      if cursor_x + 1 = window_width then
-        level_editor cursor_x cursor_y
-          (min (cam_x + 1) (Level.width !editor_lvl - (window_width / 2)))
-          cam_y
-      else level_editor (cursor_x + 1) cursor_y cam_x cam_y
+      move_editor_cursor cursor_x cursor_y cam_x cam_y tool 0 (-1)
+  | 'a' | 'D' -> move_editor_cursor cursor_x cursor_y cam_x cam_y tool (-1) 0
+  | 'd' | 'C' -> move_editor_cursor cursor_x cursor_y cam_x cam_y tool 1 0
   | 'q' | 'Q' -> quit ()
   | 'b' -> levels_screen 0 levels_screen_rows
   | 'c' ->
       editor_lvl := Level.empty ~w:30 ~h:20 ();
-      level_editor cursor_x cursor_y cam_x cam_y
-  | _ -> level_editor cursor_x cursor_y cam_x cam_y
+      level_editor cursor_x cursor_y cam_x cam_y tool
+  | x -> (
+      match int_of_string_opt (Char.escaped x) with
+      | Some num -> level_editor cursor_x cursor_y cam_x cam_y num
+      | None -> level_editor cursor_x cursor_y cam_x cam_y tool)
+
+(** [move_editor_cursor cursor_x cursor_y cam_x cam_y tool dx dy] moves the
+    cursor in the level editor by [dx] in the x-direction and [dy] in the
+    y-direction. *)
+and move_editor_cursor cursor_x cursor_y cam_x cam_y tool dx dy =
+  let window_width = fst (ANSITerminal.size ()) / 3 in
+  let window_height = (snd (ANSITerminal.size ()) - 8) / 3 in
+  (* [start_x] is the left-most displayed x-coordinate *)
+  let start_x = cam_x - (window_width / 2) in
+  (* [end_x] is the right-most displayed x-coordinate *)
+  let end_x = cam_x + window_width - (window_width / 2) - 1 in
+  (* [start_y] is the top-most displayed y-coordinate *)
+  let start_y = cam_y - (window_height / 2) in
+  (* [end_x] is the bottom-most displayed y-coordinate *)
+  let end_y = cam_y + window_height - (window_height / 2) - 1 in
+  let new_cursor_x =
+    cursor_x + dx |> min (Level.width !editor_lvl - 1) |> max 0
+  in
+  let new_cursor_y =
+    cursor_y + dy |> min (Level.height !editor_lvl - 1) |> max 0
+  in
+  let new_cam_x =
+    if new_cursor_x < start_x then cam_x + (new_cursor_x - start_x)
+    else if new_cursor_x > end_x then cam_x + (new_cursor_x - end_x)
+    else cam_x
+  in
+  let new_cam_y =
+    if new_cursor_y < start_y then cam_y + (new_cursor_y - start_y)
+    else if new_cursor_y > end_y then cam_y + (new_cursor_y - end_y)
+    else cam_y
+  in
+  level_editor new_cursor_x new_cursor_y new_cam_x new_cam_y tool
 
 (** [narrator file] displays the text from [file] using a typewriter effect. *)
 and narrator file =
+  let check_escape x f =
+    match x with
+    | 'q' | 'Q' -> quit ()
+    | 'b' -> menu 0
+    | _ -> f
+  in
   let text = get_file file in
   (* [narrator_aux sub] prints the first [chars] characters of [text], then
      prints the first [chars + 1], etc. until all of [text] has been printed. *)
@@ -616,19 +699,10 @@ and narrator file =
     if String.length text > chars then
       match input with
       | None -> narrator_aux (chars + 1)
-      | Some x -> (
-          match x with
-          | 'q' | 'Q' -> quit ()
-          | 'b' -> menu 0
-          | _ ->
-              (* Skip to end of text *)
-              narrator_aux (String.length text))
+      | Some x -> check_escape x (narrator_aux (String.length text))
     else
       let* x = Lwt_io.(read_char stdin) in
-      match x with
-      | 'q' | 'Q' -> quit ()
-      | 'b' -> menu 0
-      | _ -> Lwt.return_unit
+      check_escape x Lwt.return_unit
   in
   if Settings.is_on narrator_on then narrator_aux 2 else Lwt.return_unit
 
@@ -674,9 +748,7 @@ and game_loop () =
   let* () = frame_pause in
   Display.draw_level !cur_lvl player window_width window_height;
   (* Print extras if developer mode is on *)
-  if Settings.is_on dev_mode then (
-    Printf.printf "Player Position: %s\n" (Point.to_string (Player.pos player));
-    print_endline ("Frame: " ^ string_of_int !frames));
+  if Settings.is_on dev_mode then print_dev_info ();
   frames := (1 + !frames) mod fps;
   (* [input] is some character if there was input, otherwise [None]. *)
   let* input = Lwt.pick input in
