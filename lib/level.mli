@@ -31,6 +31,12 @@ val init : string -> t
     Throws [Failure "int_of_string"] if the first column of any row is not an
     int. *)
 
+val width : t -> int
+(** [width lvl] is the width of [lvl]. *)
+
+val height : t -> int
+(** [height lvl] is the height of [lvl]. *)
+
 val get_blocks : t -> Block.t list
 (** [get_blocks lvl] is a list of all the blocks in [lvl]. *)
 
@@ -55,6 +61,14 @@ val get_row : t -> int -> Point.t list
 (** [get_row t c] is a list of the positions of both blocks and enemies in [t]
     that are in row [c]. *)
 
+val is_block : t -> Point.t -> bool
+(** [is_block lvl p] returns [true] if there is a block at position [p] in
+    [lvl]. *)
+
+val is_enemy : t -> Point.t -> bool
+(** [is_enemy lvl p] returns [true] if there is an enemy at position [p] in
+    [lvl]. *)
+
 val is_collision : t -> Point.t -> bool
 (** [is_collision lvl p] is [true] if there is a block or enemy in [lvl] at
     point [p]. Otherwise, it is [false]. *)
@@ -76,23 +90,12 @@ val update_player : Player.t -> t -> Input.input -> unit
 (** [update_player pos lvl input] updates [player] in [lvl] based on the actions
     specified by [input]. *)
 
-val to_string : t -> string
-(** [to_string lvl] is a string representation of [lvl]. *)
-
-val width : t -> int
-(** [width lvl] is the width of [lvl]. *)
-
-val height : t -> int
-(** [height lvl] is the height of [lvl]. *)
-
-val is_block : t -> Point.t -> bool
-(** [is_block lvl p] returns [true] if there is a block at position [p] in
-    [lvl]. *)
-
-val is_enemy : t -> Point.t -> bool
-(** [is_enemy lvl p] returns [true] if there is an enemy at position [p] in
-    [lvl]. *)
-
 val update_enemies : t -> Player.t -> unit
 (** [update_enemies lvl] updates the positions of all enemies in the level
     [lvl]. *)
+
+val to_string : t -> string
+(** [to_string lvl] is a string representation of [lvl]. *)
+
+val to_csv : t -> string -> unit
+

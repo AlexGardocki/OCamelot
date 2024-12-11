@@ -20,13 +20,6 @@ type t = {
     None of these blocks, enemies, or powerups represent an entity in the same
     position as any of the others. *)
 
-let to_string lvl =
-  let f to_string = List.fold_left (fun acc a -> acc ^ "\n" ^ to_string a) "" in
-  "Blocks:"
-  ^ f Block.to_string lvl.blocks
-  ^ "\nEnemies:"
-  ^ f Enemy.to_string lvl.enemies
-
 let empty ?(w = 40) ?(h = 10) () =
   { blocks = []; enemies = []; powerups = []; width = w; height = h }
 
@@ -185,6 +178,13 @@ let init path =
           (List.tl r))
       !csv;
     !acc
+
+let to_string lvl =
+  let f to_string = List.fold_left (fun acc a -> acc ^ "\n" ^ to_string a) "" in
+  "Blocks:"
+  ^ f Block.to_string lvl.blocks
+  ^ "\nEnemies:"
+  ^ f Enemy.to_string lvl.enemies
 
 let to_csv lvl path =
   let acc = Array.init lvl.width (fun _ -> Array.make lvl.height "") in
