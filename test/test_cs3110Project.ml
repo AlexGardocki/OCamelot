@@ -648,7 +648,47 @@ let enemy_to_string_tests =
       ("Enemy (Cannon) at (5,5)", Enemy.init_cannon (Point.init 5 5));
       ("Enemy (Frog) at (7,1)", Enemy.init_frog (Point.init 7 1));
       ("Enemy (Projectile) at (5,4)", Enemy.init_projectile (Point.init 5 4) 1);
+      ("Enemy (Bat) at (3,3)",Enemy.init_bat (Point.init 3 3));
     ]
+
+let enemy_string_rep_test (expected, enemy) =
+  "enemy string_rep test" >:: fun _ ->
+  assert_equal expected (Enemy.string_rep enemy) ~printer:Fun.id
+
+let enemy_string_rep_tests =
+  List.map enemy_string_rep_test
+    [
+      ("G", Enemy.init (Point.init 2 5));
+      ("C", Enemy.init_cannon (Point.init 5 5)); 
+      ("F", Enemy.init_frog (Point.init 7 1));
+      ("-", Enemy.init_projectile (Point.init 5 4) 1);
+      ("B", Enemy.init_bat (Point.init 3 3));
+    ]
+
+let dir_test (expected_dir, enemy) =
+  "dir test" >:: fun _ ->
+  assert_equal expected_dir (Enemy.dir enemy)
+
+let dir_tests =
+  [
+    dir_test (1, Enemy.init (Point.init 0 0));
+    dir_test (1, Enemy.init_cannon (Point.init 3 5));
+    dir_test (1, Enemy.init_frog (Point.init 7 8));
+  ]
+
+
+let non_cannon_shooting_test =
+  let name = "Non-Cannon never shoots test" in
+  QCheck2.Test.make ~count:1000 ~name
+    QCheck2.Gen.unit
+    (fun () ->
+      let goomba = Enemy.init (Point.init 0 0) in
+      let bat = Enemy.init_bat (Point.init 1 1) in
+      not (Enemy.is_shooting goomba) && not (Enemy.is_shooting bat)
+    )
+let shooting_tests = [
+  non_cannon_shooting_test;
+]
 
 (* ===== END OF ENEMY TESTS ===== *)
 
@@ -884,7 +924,7 @@ let settings_tests =
   [ expect_num_test; expect_switch_test ]
   @ reset_switch_tests @ is_switch_tests @ not_num_tests
 
-let enemy_tests = enemy_to_string_tests
+let enemy_tests = enemy_to_string_tests @ enemy_string_rep_tests @ dir_tests
 
 let qcheck_tests =
   QCheck_runner.to_ounit2_test_list
@@ -919,6 +959,7 @@ let qcheck_tests =
       powerup_stringrep_double_coins_test;
       powerup_stringrep_double_jump_test;
       powerup_stringrep_coin_test;
+      non_cannon_shooting_test;
     ]
 
 let tests =
