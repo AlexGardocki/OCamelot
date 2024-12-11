@@ -726,6 +726,115 @@ let player_coin_initialization_tests =
   random_player_test "coin initialization" make_player_test
 (* ===== END OF INVULNERABILITY/LIVES TESTS ===== *)
 
+(* ===== POWERUPS TESTS ===== *)
+(** [random_powerup_test species_str f] is a qcheck test with species_str [species_str] that tests [f]
+    on 1000 random powerups and their respective species. *)
+let random_powerup_test name=
+  QCheck2.Test.make ~count:1000 ~name
+    ~print:QCheck.Print.(pair int int)
+    QCheck2.Gen.((pair (int_bound 40) (int_bound 100)))
+
+(** [make_powerup_slow_enemies_test ((x, y))] tests that a powerup with position
+    [(x, y)] and is correctly identified as slow_enemies powerup. *)
+let make_powerup_slow_enemies_test ((x, y)) =
+  let pos = Point.of_pair (x, y) in
+  let powerup = Powerup.init pos "slow_enemies" in
+  Powerup.species powerup ="Slow_enemies"
+
+(**[powerup_initialization_slow_enemies_test] tests whether the initialization for slow_enemies
+is accurate*)
+let powerup_initialization_slow_enemies_test = 
+  random_powerup_test "slow enemies test" make_powerup_slow_enemies_test
+
+(** [make_powerup_double_coins_test ((x, y))] tests that a powerup with position
+    [(x, y)] and is correctly identified as double_coins powerup. *)
+let make_powerup_double_coins_test ((x, y)) =
+  let pos = Point.of_pair (x, y) in
+  let powerup = Powerup.init pos "double_coins" in
+  Powerup.species powerup ="Double_coins"
+
+(**[powerup_initialization_double_coins_test] tests whether the initialization for double jump
+is accurate*)
+let powerup_initialization_double_coins_test = 
+  random_powerup_test "double coins test" make_powerup_double_coins_test
+
+(** [make_powerup_double_jump_test ((x, y))] tests that a powerup with position
+    [(x, y)] and is correctly identified as double jump powerup. *)
+let make_powerup_double_jump_test ((x, y)) =
+  let pos = Point.of_pair (x, y) in
+  let powerup = Powerup.init pos "double_jump" in
+  Powerup.species powerup ="Double_jump"
+(**[powerup_initialization_double_jump_test] tests whether the initialization for double jump
+is accurate*)
+let powerup_initialization_double_jump_test = 
+  random_powerup_test "double jump test" make_powerup_double_jump_test
+
+(** [make_powerup_double_jump_test ((x, y))] tests that a powerup with position
+    [(x, y)] and is correctly identified as an invalid powerup and will throw
+    an error or failure response. *)
+let make_powerup_invalid_test ((x, y)) =
+  let pos = Point.of_pair (x, y) in
+  try 
+  let _ = Powerup.init pos "invalid" in false
+  with
+  | Failure _ -> true
+  | _ -> false
+(**[powerup_initialization_invalid_test] tests whether the initialization for invalidity
+is accurate*)
+let powerup_initialization_invalid_test = 
+  random_powerup_test "invalid test" make_powerup_invalid_test
+
+(** [make_stringrep_slow_enemies_test ((x, y))] tests that a powerup with position
+    [(x, y)] and is correctly identified as slow_enemies stringrep "S". *)
+let make_stringrep_slow_enemies_test ((x, y)) =
+  let pos = Point.of_pair (x, y) in
+  let powerup = Powerup.init pos "slow_enemies" in
+  Powerup.string_rep powerup ="S"
+
+(**[powerup_stringrep_slow_enemies_test] tests whether the initialization for slow_enemies stringrep
+is accurate*)
+let powerup_stringrep_slow_enemies_test = 
+  random_powerup_test "slow enemies stringrep test" make_stringrep_slow_enemies_test
+
+(** [make_stringrep_double_coins_test ((x, y))] tests that a powerup with position
+    [(x, y)] and is correctly identified as double_coins stringrep "C". *)
+let make_stringrep_double_coins_test ((x, y)) =
+  let pos = Point.of_pair (x, y) in
+  let powerup = Powerup.init pos "double_coins" in
+  Powerup.string_rep powerup = "C"
+
+(**[powerup_stringrep_double_coins_test] tests whether the initialization for double coins stringrep
+is accurate*)
+let powerup_stringrep_double_coins_test = 
+  random_powerup_test "double coins stringrep test" make_stringrep_double_coins_test
+
+(** [make_stringrep_double_coins_test ((x, y))] tests that a powerup with position
+    [(x, y)] and is correctly identified as double_jump stringrep "J". *)
+let make_stringrep_double_jump_test ((x, y)) =
+  let pos = Point.of_pair (x, y) in
+  let powerup = Powerup.init pos "double_jump" in
+  Powerup.string_rep powerup = "J"
+
+(**[powerup_stringrep_double_coins_test] tests whether the initialization for double jump stringrep
+is accurate*)
+let powerup_stringrep_double_jump_test = 
+  random_powerup_test "double coins stringrep test" make_stringrep_double_jump_test
+
+(** [make_stringrep_coin_test ((x, y))] tests that a powerup with position
+    [(x, y)] and is correctly identified as a coin and the coins value. *)
+let make_stringrep_coin_test ((x, y), value) =
+  let pos = Point.of_pair (x, y) in
+  let powerup = Powerup.init pos ~value "coin" in
+  Powerup.string_rep powerup = string_of_int value
+
+(**[powerup_stringrep_coin_test] tests whether the initialization for a regular coin stringrep
+is accurate*)
+let powerup_stringrep_coin_test = 
+  random_coin_test "regular coin stringrep test" make_stringrep_coin_test
+
+
+(* ===== END OF POWERUPS TESTS ===== *)
+
 let list_tests =
   (* blocks & enemies list of [empty] are both [[]] *)
   get_test [] []
@@ -802,6 +911,14 @@ let qcheck_tests =
       decrement_lives_tests;
       set_lives_tests;
       decrement_invulnerability_times_tests;
+      powerup_initialization_slow_enemies_test;
+      powerup_initialization_double_coins_test;
+      powerup_initialization_double_jump_test;
+      powerup_initialization_invalid_test;
+      powerup_stringrep_slow_enemies_test;
+      powerup_stringrep_double_coins_test;
+      powerup_stringrep_double_jump_test;
+      powerup_stringrep_coin_test;
     ]
 
 let tests =
