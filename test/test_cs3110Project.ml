@@ -614,15 +614,28 @@ let make_random_enemy (p, species) =
   | 2 -> Enemy.init_projectile pos 1
   | _ -> Enemy.init pos
 
-(** [enemy_dies_test p] tests that an enemy at [p] will die if there is a player
-    also at [p]. *)
-(* let enemy_dies_test (p, s) = let pos = Point.of_pair p in let enemy =
-   make_random_enemy (p, s) in Enemy.update enemy 40 (Level.is_collision
-   floor_lvl) pos; Enemy.is_alive enemy = false *)
+(** [stomp_test p] tests that a goomba, bat, or cannon at [p] will die if there
+    is a player above to stomp them. *)
+let stomp_test (p, s) =
+  let pos = Point.of_pair p in
+  (* Shift one to the right since enemies always start with a step to the
+     right *)
+  let player = Player.init (Point.translate pos 1 (-1)) 5 in
+  let enemy =
+    match s with
+    | 0 -> Enemy.init_cannon pos
+    | 1 -> Enemy.init pos
+    | 2 -> Enemy.init_bat pos
+    | _ -> Enemy.init pos
+  in
+  Enemy.update enemy 40 (Level.is_collision floor_lvl) player = false
 
-(** [enemy_dies_tests] test that enemies die if there is a player in the same
-    position. *)
-(* let enemy_dies_tests = random_enemy_test "enemy dies test" enemy_dies_test *)
+(** [stomp_tests] test that enemies die if there is a player stomping them. *)
+let stomp_tests =
+  QCheck2.Test.make ~count:1000 ~name:"enemy dies test"
+    ~print:QCheck.Print.(pair (pair int int) int)
+    QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 10)) (int_bound 2))
+    stomp_test
 
 let enemy_to_string_test (expected, enemy) =
   "enemy to string test" >:: fun _ ->
@@ -642,72 +655,75 @@ let enemy_to_string_tests =
 (* ===== INVULNERABILITY/LIVES TESTS ===== *)
 let random_player_test name =
   QCheck2.Test.make ~count:1000 ~name
-    ~print:QCheck.Print.(pair(pair int int) int)
-    QCheck2.Gen.(pair(pair (int_bound 10) (int_bound 10)) (int_bound 10))
+    ~print:QCheck.Print.(pair (pair int int) int)
+    QCheck2.Gen.(pair (pair (int_bound 10) (int_bound 10)) (int_bound 10))
 
-(** [make_invulnerable_test ((x, y), lives)] tests that a player with position [(x, y)]
-    and lives [lives] works correctly with invulnerability. *)
+(** [make_invulnerable_test ((x, y), lives)] tests that a player with position
+    [(x, y)] and lives [lives] works correctly with invulnerability. *)
 let make_invulnerable_test ((x, y), lives) =
   let pos = Point.of_pair (x, y) in
   let player = Player.init pos lives in
   Player.make_invulnerable player;
   Player.invul_time player = 10
 
-(** [invulnerable_tests] test that the invulnerability are
-    accurate. *)
-let invulnerability_tests = random_player_test "invulnerability test" make_invulnerable_test
+(** [invulnerable_tests] test that the invulnerability are accurate. *)
+let invulnerability_tests =
+  random_player_test "invulnerability test" make_invulnerable_test
 
-(** [make_decrement_lives_test ((x, y), lives)] tests that a player with position [(x, y)]
-    and lives [lives] decrements by exactly one. *)
-    let make_decrement_lives_test ((x, y), lives) =
-      let pos = Point.of_pair (x, y) in
-      let player = Player.init pos lives in
-      let after = Player.lives player - 1 in
-      Player.decrement_lives player;
-      Player.lives player = after
+(** [make_decrement_lives_test ((x, y), lives)] tests that a player with
+    position [(x, y)] and lives [lives] decrements by exactly one. *)
+let make_decrement_lives_test ((x, y), lives) =
+  let pos = Point.of_pair (x, y) in
+  let player = Player.init pos lives in
+  let after = Player.lives player - 1 in
+  Player.decrement_lives player;
+  Player.lives player = after
 
-(** [decrement_lives_tests] test that the invulnerability are
-    accurate. *)
-let decrement_lives_tests = random_player_test "decrementing lives test" make_decrement_lives_test
+(** [decrement_lives_tests] test that the invulnerability are accurate. *)
+let decrement_lives_tests =
+  random_player_test "decrementing lives test" make_decrement_lives_test
 
-(** [make_decrement_invulnerability_timer_test ((x, y), lives)] tests that a player with position [(x, y)]
-    and lives [lives] decrements by exactly one. *)
-    let make_decrement_invulnerability_timer_test ((x, y), lives) =
-      let pos = Point.of_pair (x, y) in
-      let player = Player.init pos lives in
-      let after = Player.invul_time player - 1 in
-      Player.dec_invul_time player;
-      Player.invul_time player = after
+(** [make_decrement_invulnerability_timer_test ((x, y), lives)] tests that a
+    player with position [(x, y)] and lives [lives] decrements by exactly one. *)
+let make_decrement_invulnerability_timer_test ((x, y), lives) =
+  let pos = Point.of_pair (x, y) in
+  let player = Player.init pos lives in
+  let after = Player.invul_time player - 1 in
+  Player.dec_invul_time player;
+  Player.invul_time player = after
 
-(** [decrement_lives_tests] test that the invulnerability are
-    accurate. *)
-let decrement_invulnerability_tests = random_player_test "decrementing invulnerability timer test" make_decrement_invulnerability_timer_test
+(** [decrement_lives_tests] test that the invulnerability are accurate. *)
+let decrement_invulnerability_tests =
+  random_player_test "decrementing invulnerability timer test"
+    make_decrement_invulnerability_timer_test
 
-(** [make_set_lives_test ((x, y), lives)] tests that a player with position [(x, y)]
-    and lives [lives] decrements by exactly one. *)
-    let make_set_lives_test ((x, y), lives) =
-      let pos = Point.of_pair (x, y) in
-      let player = Player.init pos lives in
-      let lives = 10 in
-      Player.set_lives player 10;
-      Player.lives player = lives
+(** [make_set_lives_test ((x, y), lives)] tests that a player with position
+    [(x, y)] and lives [lives] decrements by exactly one. *)
+let make_set_lives_test ((x, y), lives) =
+  let pos = Point.of_pair (x, y) in
+  let player = Player.init pos lives in
+  let lives = 10 in
+  Player.set_lives player 10;
+  Player.lives player = lives
 
-(** [set_lives_tests] test that the invulnerability are
-    accurate. *)
-let set_lives_tests = random_player_test "setting new lives for player test" make_set_lives_test
+(** [set_lives_tests] test that the invulnerability are accurate. *)
+let set_lives_tests =
+  random_player_test "setting new lives for player test" make_set_lives_test
 
-let decrement_invulnerability_times_tests = random_player_test "decrementing invulnerability timer test" make_decrement_invulnerability_timer_test
+let decrement_invulnerability_times_tests =
+  random_player_test "decrementing invulnerability timer test"
+    make_decrement_invulnerability_timer_test
 
-(** [make_player_test ((x, y), lives)] tests that a player with position [(x, y)]
-    and lives [lives] decrements by exactly one. *)
-    let make_player_test ((x, y), lives) =
-      let pos = Point.of_pair (x, y) in
-      let player = Player.init pos lives in
-      Player.coins player = 0
+(** [make_player_test ((x, y), lives)] tests that a player with position
+    [(x, y)] and lives [lives] decrements by exactly one. *)
+let make_player_test ((x, y), lives) =
+  let pos = Point.of_pair (x, y) in
+  let player = Player.init pos lives in
+  Player.coins player = 0
 
-(** [set_lives_tests] test that the invulnerability are
-    accurate. *)
-let player_coin_initialization_tests = random_player_test "coin initialization" make_player_test
+(** [set_lives_tests] test that the invulnerability are accurate. *)
+let player_coin_initialization_tests =
+  random_player_test "coin initialization" make_player_test
 (* ===== END OF INVULNERABILITY/LIVES TESTS ===== *)
 
 let list_tests =
@@ -779,14 +795,13 @@ let qcheck_tests =
       not_switch_tests;
       max_num_tests;
       min_num_tests;
-      (* enemy_dies_tests; *)
+      stomp_tests;
       player_coin_initialization_tests;
       invulnerability_tests;
       decrement_invulnerability_tests;
       decrement_lives_tests;
       set_lives_tests;
       decrement_invulnerability_times_tests;
-
     ]
 
 let tests =
