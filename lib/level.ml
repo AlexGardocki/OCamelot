@@ -149,7 +149,7 @@ let init_dim csv =
   ref
     (if fst_r 0 |> String.lowercase_ascii = "d" then
        try
-         let w = (fst_r 1 |> int_of_string) in
+         let w = fst_r 1 |> int_of_string in
          let h = fst_r 2 |> int_of_string in
          csv := List.tl !csv;
          empty ~w ~h ()
@@ -208,7 +208,7 @@ let to_csv lvl =
   let iter pos_func str name_func =
     List.iter (fun b ->
         match pos_func b |> Point.to_pair with
-        | x, y -> acc.(y).(x) <- str ^ " " ^ name_func b)
+        | x, y -> acc.(y).(x) <- str ^ " " ^ name_func b |> String.trim)
   in
   iter Block.pos "B" (fun _ -> "") lvl.blocks;
   iter Enemy.pos "E" Enemy.species lvl.enemies;

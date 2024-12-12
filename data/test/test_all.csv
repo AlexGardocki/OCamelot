@@ -1,0 +1,5 @@
+d,50,10
+0,,P Double_coins,E Cannon,,,B,,,E Goomba,,E Frog
+1,,,P 5,,,,,,,,
+2,,,E Goomba,E Bat,,,P Slow_enemies,,,,
+3,B,P Double_jump,,,,,,,,,
