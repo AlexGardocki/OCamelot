@@ -38,11 +38,18 @@ let level_char level player_pos cam_pos cursor_pos x y i j size editor_mode =
     pos = cursor_pos && (j = 1 || j = size) && (i = 1 || i = size)
   in
 
-  if x = Level.width level then sprintf [ cyan ] "/"
-  else if (x = -1 && i = size) || (x = Level.width level + 1 && i = 1) then
-    sprintf [ blue ] "|"
-  else if (y = -1 && j = size) || (y = Level.height level && j = 1) then
-    sprintf [ blue ] "-"
+  if x = Level.width level && y < Level.height level && y >= 0 then
+    sprintf [ cyan ] "/"
+  else if
+    ((x = -1 && i = size) || (x = Level.width level + 1 && i = 1))
+    && y <= Level.height level
+    && y >= -1
+  then sprintf [ blue ] "|"
+  else if
+    ((y = -1 && j = size) || (y = Level.height level && j = 1))
+    && x <= Level.width level
+    && x >= -1
+  then sprintf [ blue ] "-"
   else if at_cursor && editor_mode then sprintf [ Foreground Default ] "."
   else if within_cam && editor_mode then sprintf [ green ] "+"
   else if pos = player_pos then sprintf [ Foreground Green ] "P"
@@ -89,15 +96,13 @@ let display_string level player_pos cam_pos cursor_pos size window_width
   !level_string
 
 let level_editor_string (lvl : Level.t) (cam_pos : Point.t)
-    (cursor_pos : Point.t) window_width window_height =
-  let size = 3 in
+    (cursor_pos : Point.t) size window_width window_height =
   let window_width = window_width / size in
   let window_height = window_height / size in
   display_string lvl (Point.init 1 1) cam_pos cursor_pos size window_width
     window_height true
 
-let draw_level_string level player window_width window_height =
-  let size = 4 in
+let draw_level_string level player size window_width window_height =
   let window_width = window_width / size in
   let window_height = window_height / size in
   let player_pos = Player.pos player in
@@ -111,9 +116,10 @@ let draw_level_string level player window_width window_height =
   display_string level player_pos cam_pos (Point.init (-1) (-1)) size
     window_width window_height false
 
-let draw_level level player window_width window_height =
+let draw_level level player size window_width window_height =
   erase Screen;
-  print_string [] (draw_level_string level player window_width window_height);
+  print_string []
+    (draw_level_string level player size window_width window_height);
   Printf.printf "%s\n%s\n"
     (sprintf [ Foreground Yellow ] "Lives: %s"
        (gen_rep_string (Player.lives player) "* "))
@@ -124,8 +130,8 @@ let draw_level level player window_width window_height =
   flush stdout
 
 let draw_level_editor (lvl : Level.t) (cam_pos : Point.t) (cursor_pos : Point.t)
-    window_width window_height =
+    size window_width window_height =
   erase Screen;
   print_string []
-    (level_editor_string lvl cam_pos cursor_pos window_width window_height);
+    (level_editor_string lvl cam_pos cursor_pos size window_width window_height);
   flush stdout

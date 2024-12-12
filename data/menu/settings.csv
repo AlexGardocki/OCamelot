@@ -1,3 +1,3 @@
-Names:,Developer Mode,Lives,Narrator
-Defaults:,ON,5 1 5,ON
-Descriptions:,Display extra information in game for developers,The number of lives the player has to start,Display narrator text before each level
+Names:,Developer Mode,Lives,Narrator,Block Size
+Defaults:,OFF,5 1 5,ON,4 1 8
+Descriptions:,Display extra information in game for developers,The number of lives the player has to start,Display narrator text before each level,The number of characters across one block (recommended: 3-4)

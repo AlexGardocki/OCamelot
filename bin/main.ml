@@ -248,6 +248,10 @@ let default_lives = List.nth cur_settings 1
     text before levels. *)
 let narrator_on = List.nth cur_settings 2
 
+(** [block_size] is a setting describing how many characters across each block
+    should be. *)
+let block_size = List.nth cur_settings 3
+
 (** [reset_settings ()] resets the current settings to their defaults. *)
 let reset_settings () =
   let rec reset_settings_aux = function
@@ -465,8 +469,9 @@ let print_tool_bar selected =
 let print_lvl_editor cursor cam_x cam_y tool =
   let open ANSITerminal in
   let width, height = size () in
-  Display.draw_level_editor !editor_lvl (Point.init cam_x cam_y) cursor width
-    (height - 8);
+  Display.draw_level_editor !editor_lvl (Point.init cam_x cam_y) cursor
+    (Settings.value block_size)
+    width (height - 8);
   for x = 1 to width do
     print_string [ blue ] "-"
   done;
@@ -861,7 +866,9 @@ and game_loop () =
   let input = get_input frame_time in
 
   let* () = frame_pause in
-  Display.draw_level !cur_level player (terminal_width ())
+  Display.draw_level !cur_level player
+    (Settings.value block_size)
+    (terminal_width ())
     (terminal_height () - if Settings.is_on dev_mode then 6 else 3);
   (* Print extras if developer mode is on *)
   if Settings.is_on dev_mode then print_dev_info ();
