@@ -163,7 +163,9 @@ let update_frog enemy level_width is_collision player_pos =
   enemy.move_counter <- enemy.move_counter mod move_time Frog;
 
   (* Gravity check: if no block under frog, move it down *)
-  let fell = try_vertical_move enemy is_collision 1 in
+  let fell =
+    enemy.move_counter mod 3 = 0 && try_vertical_move enemy is_collision 1
+  in
 
   (* Only jump if on ground *)
   if (not fell) && enemy.move_counter = 0 then (
