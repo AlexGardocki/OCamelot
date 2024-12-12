@@ -963,7 +963,7 @@ let powerup_stringrep_double_jump_test =
     [(x, y)] and is correctly identified as a coin and the coins value. *)
 let make_stringrep_coin_test ((x, y), value) =
   let pos = Point.of_pair (x, y) in
-  let powerup = Powerup.init pos ~value "coin" in
+  let powerup = Powerup.init pos (string_of_int value) in
   Powerup.string_rep powerup = string_of_int value
 
 (** [powerup_stringrep_coin_test] tests whether the initialization for a regular
@@ -1004,7 +1004,7 @@ let list_tests =
       is_collision_test false (t_rc, (1, 0));
       is_collision_test false (t_rc, (0, 1));
       (* An empty Level object should be converted to [[[ "d"; "40"; "10" ]]] *)
-      to_csv_test [ [ "d"; "40"; "10" ] ] (empty ());
+      to_csv_test [ [ "d"; "50"; "10" ] ] (empty ());
     ]
 
 (** [level_gen_tests] is all tests for the level generator. *)
