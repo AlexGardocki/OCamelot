@@ -23,49 +23,24 @@ let within_center i j size =
 let rec gen_rep_string n str =
   if n = 0 then "" else str ^ gen_rep_string (n - 1) str
 
-let draw_level_string (level : Level.t) (player : Player.t) window_width
-    window_height =
-  let level_string = ref "" in
-  let player_pos = Player.pos player in
-  (* [size] is the size of each block in characters. *)
-  let size = 4 in
-  let half_window_w = window_width / 2 in
-  let half_window_h = window_height / 2 in
-  let start_x = max 0 (Point.x player_pos - half_window_w) in
-  let end_x =
-    min (Level.width level + 4) (Point.x player_pos + half_window_w - 1)
-  in
-  let start_y = max 0 (Point.y player_pos - half_window_h) in
-  let end_y =
-    min (Level.height level - 1) (Point.y player_pos + half_window_h - 1)
-  in
-  for y = start_y to end_y do
-    for i = 1 to size do
-      for x = start_x to end_x do
-        for j = 1 to size do
-          let pos = Point.init x y in
-          let within_enemy =
-            Level.is_enemy level pos && within_interior i j size
-          in
-          let char_to_add =
-            if x = Point.x player_pos && y = Point.y player_pos then
-              sprintf [ Foreground Green ] "P"
-            else if Level.is_block level pos then sprintf [ Foreground Red ] "#"
-            else if within_enemy then
-              let rep = Enemy.string_rep (Level.enemy_at pos level) in
-              sprintf [ Foreground Blue ] "%s" rep
-            else if Level.is_powerup level pos && within_center i j size then
-              let rep = Powerup.string_rep (Level.powerup_at pos level) in
-              sprintf [ yellow ] "%s" rep
-            else sprintf [ Foreground Default ] " "
-          in
-          level_string := !level_string ^ char_to_add
-        done
-      done;
-      level_string := !level_string ^ "\n"
-    done
-  done;
-  !level_string
+(**[draw_level_char level player_pos _ x y i j size] is a helper method that
+   draws level [level] with player position [player_pos] and coordinates [x] and
+  [y], repeated over [i] lines and [j] columns related to size of character 
+  displaye [size]]*)
+let draw_level_char level player_pos _ x y i j size =
+  let pos = Point.init x y in
+  let within_enemy = Level.is_enemy level pos && within_interior i j size in
+
+  if x = Point.x player_pos && y = Point.y player_pos then
+    sprintf [ Foreground Green ] "P"
+  else if Level.is_block level pos then sprintf [ Foreground Red ] "#"
+  else if within_enemy then
+    let rep = Enemy.string_rep (Level.enemy_at pos level) in
+    sprintf [ Foreground Blue ] "%s" rep
+  else if Level.is_powerup level pos && within_center i j size then
+    let rep = Powerup.string_rep (Level.powerup_at pos level) in
+    sprintf [ yellow ] "%s" rep
+  else sprintf [ Foreground Default ] " "
 
 (** [draw_editor_char level cam_pos cursor_pos x y i j size] is the character
     representing the object at [(x, y)] in [lvl] in the level editor screen.
@@ -92,27 +67,38 @@ let draw_editor_char level cam_pos cursor_pos x y i j size =
   else if pos = player_pos then sprintf [ green ] "P"
   else sprintf [ Foreground Default ] " "
 
-let level_editor_string (lvl : Level.t) (cam_pos : Point.t)
-    (cursor_pos : Point.t) window_width window_height =
+let display_string (lvl : Level.t) (entity_pos : Point.t) (cursor_pos : Point.t)
+    window_width window_height size draw_fun is_editor =
   let level_string = ref "" in
   (* [size] is the size of each block in characters. *)
-  let size = 3 in
-  let window_width = window_width / size in
-  let window_height = window_height / size in
+  let half_window_w = window_width / 2 in
+  let half_window_h = window_height / 2 in
   (* [start_x] is the left-most displayed x-coordinate *)
-  let start_x = Point.x cam_pos - (window_width / 2) in
+  let start_x =
+    if is_editor then Point.x entity_pos - half_window_w
+    else max 0 (Point.x entity_pos - half_window_w)
+  in
   (* [end_x] is the right-most displayed x-coordinate *)
-  let end_x = Point.x cam_pos + window_width - (window_width / 2) - 1 in
+  let end_x =
+    if is_editor then Point.x entity_pos + window_width - half_window_w - 1
+    else min (Level.width lvl + 4) (Point.x entity_pos + half_window_w - 1)
+  in
   (* [start_y] is the top-most displayed y-coordinate *)
-  let start_y = Point.y cam_pos - (window_height / 2) in
+  let start_y =
+    if is_editor then Point.y entity_pos - half_window_h
+    else max 0 (Point.y entity_pos - half_window_h)
+  in
   (* [end_x] is the bottom-most displayed y-coordinate *)
-  let end_y = Point.y cam_pos + window_height - (window_height / 2) - 1 in
+  let end_y =
+    if is_editor then Point.y entity_pos + window_height - half_window_h - 1
+    else min (Level.height lvl - 1) (Point.y entity_pos + half_window_h - 1)
+  in
   for y = start_y to end_y do
     for i = 1 to size do
       for x = start_x to end_x do
         for j = 1 to size do
           level_string :=
-            !level_string ^ draw_editor_char lvl cam_pos cursor_pos x y i j size
+            !level_string ^ draw_fun lvl entity_pos cursor_pos x y i j size
         done
       done;
       level_string := !level_string ^ "\n"
@@ -120,10 +106,27 @@ let level_editor_string (lvl : Level.t) (cam_pos : Point.t)
   done;
   !level_string
 
+let level_editor_string (lvl : Level.t) (cam_pos : Point.t)
+    (cursor_pos : Point.t) window_width window_height =
+  let size = 3 in
+  display_string
+    (lvl : Level.t)
+    (cam_pos : Point.t)
+    (cursor_pos : Point.t)
+    (window_width / size) (window_height / size) size draw_editor_char true
+
+let draw_level_string (level : Level.t) (player : Player.t) window_width
+    window_height =
+  let size = 4 in
+  display_string level (Player.pos player) (Player.pos player) window_width
+    window_height size draw_level_char false
+
 let draw_level storage (player : Player.t) window_width window_height =
   erase Screen;
-
-  print_string [] (draw_level_string storage player window_width window_height);
+  let size = 4 in
+  print_string []
+    (display_string storage (Player.pos player) (Player.pos player) window_width
+       window_height size draw_level_char false);
   Printf.printf "%s\n%s\n"
     (sprintf [ Foreground Yellow ] "Lives: %s"
        (gen_rep_string (Player.lives player) "* "))
@@ -136,11 +139,12 @@ let draw_level storage (player : Player.t) window_width window_height =
 let draw_level_editor (lvl : Level.t) (cam_pos : Point.t) (cursor_pos : Point.t)
     window_width window_height =
   erase Screen;
+  let size = 3 in
   print_string []
-    (level_editor_string
+    (display_string
        (lvl : Level.t)
        (cam_pos : Point.t)
        (cursor_pos : Point.t)
-       window_width window_height);
+       (window_width / size) (window_height / size) size draw_editor_char true);
 
   flush stdout
