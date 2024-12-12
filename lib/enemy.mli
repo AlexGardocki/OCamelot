@@ -31,6 +31,9 @@ val pos : t -> Point.t
 val dir : t -> int
 (** [dir t] is the current direction of the enemy [t]. *)
 
+val species : t -> string
+(** [species t] is the species of [t]. *)
+
 val is_shooting : t -> bool
 (** [is_shooting t] is [true] if [t] is currently shooting a projectile.
     Otherwise, it is [false]. If [t] cannot shoot projectiles, it is always

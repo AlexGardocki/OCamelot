@@ -15,16 +15,18 @@ type t = {
 
 (** RI: Both the x-coordinate and y-coordinate of [p] must be non-negative. *)
 
-let init pos ?(value = 0) species_str =
+let init pos species_str =
   {
     pos;
     species =
-      (match String.lowercase_ascii species_str with
-      | "coin" -> Coin value
-      | "slow_enemies" -> Slow_enemies
-      | "double_coins" -> Double_coins
-      | "double_jump" -> Double_jump
-      | _ -> failwith "Powerup.init: invalid species");
+      (try Coin (int_of_string species_str)
+       with _ -> (
+         match String.lowercase_ascii species_str with
+         | "coin" -> Coin 0
+         | "slow_enemies" -> Slow_enemies
+         | "double_coins" -> Double_coins
+         | "double_jump" -> Double_jump
+         | _ -> failwith "Powerup.init: invalid species"));
     collected = ref false;
   }
 
@@ -32,7 +34,7 @@ let pos powerup = powerup.pos
 
 let species powerup =
   match powerup.species with
-  | Coin _ -> "Coin"
+  | Coin v -> string_of_int v
   | Slow_enemies -> "Slow_enemies"
   | Double_coins -> "Double_coins"
   | Double_jump -> "Double_jump"
@@ -43,13 +45,7 @@ let value powerup =
   | _ -> failwith "Powerup.value: invalid species"
 
 let to_string powerup =
-  "pos: "
-  ^ Point.to_string powerup.pos
-  ^ "; species: " ^ species powerup
-  ^
-  match powerup.species with
-  | Coin v -> "; value: " ^ string_of_int v
-  | _ -> ""
+  "pos: " ^ Point.to_string powerup.pos ^ "; species: " ^ species powerup
 
 let string_rep t =
   match t.species with

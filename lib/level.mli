@@ -101,5 +101,5 @@ val update_enemies : t -> Player.t -> unit
 val to_string : t -> string
 (** [to_string lvl] is a string representation of [lvl]. *)
 
-val to_csv : t -> string -> unit
+val to_csv : t -> Csv.t
 (** [to_csv lvl path] saves [lvl] as a csv file. *)
