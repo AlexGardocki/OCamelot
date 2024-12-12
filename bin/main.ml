@@ -535,22 +535,125 @@ let print_dev_info () =
 
 (* ===== END OF GAMEPLAY ===== *)
 
-(** [info] displays basic information about the game and how to play. *)
-let rec info () =
+(* ===== INFO ===== *)
+
+(** [color_string msg] is a formatted version of [msg] based on formatting
+    characters at the start of [msg]. *)
+let color_string msg =
+  let msg = String.trim msg in
+  let open ANSITerminal in
+  if String.starts_with ~prefix:"`" msg then sprintf [ green ] "%s" msg
+  else if String.starts_with ~prefix:"[" msg then
+    sprintf [ Bold; magenta ] "%s" msg
+  else if msg = "BB" || msg = "GG" || msg = "FF" || msg = "CC" || msg = "--"
+  then sprintf [ blue ] "%s" msg
+  else if
+    msg = "Goombas" || msg = "Frogs" || msg = "Cannons" || msg = "Projectiles"
+    || msg = "Bats"
+  then sprintf [ cyan ] "%s" msg
+  else if String.starts_with ~prefix:"OCamelot" msg then
+    sprintf [] "%s%s"
+      (sprintf [ green; on_blue; Bold ] "OCamelot")
+      (String.sub msg 8 (String.length msg - 8))
+  else if msg = "11" then sprintf [ yellow ] "%s" msg
+  else msg
+
+(** [info_pages ()] is a list of pages for the info screen. Each page consists
+    of a list of lines to print on that page. *)
+let info_pages () =
+  let text = String.split_on_char ' ' (get_file "data/menu/info.txt") in
+  let rec make_pages (acc : string list list) = function
+    | cur_word :: words -> (
+        match acc with
+        | cur_page :: pages -> (
+            match cur_page with
+            | cur_line :: lines ->
+                (* [newline] is whether to print a newline because of ["\n"] *)
+                let newline = String.starts_with ~prefix:"\n" cur_word in
+                let newpage = cur_word = "\\new_page" in
+                let cur_word = if newpage then "" else String.trim cur_word in
+                if
+                  String.length cur_word + 1 + String.length (List.hd cur_page)
+                  < terminal_width ()
+                  && (not newline) && not newpage
+                then
+                  (* If word does not overflow screen and does not start with a
+                     new line, add to line *)
+                  make_pages
+                    (((cur_line ^ " " ^ cur_word) :: lines) :: pages)
+                    words
+                else if
+                  List.length cur_page + 1 < terminal_height () - 4
+                  && not newpage
+                then
+                  (* If new line does not overflow screen, make new line *)
+                  make_pages ((cur_word :: cur_page) :: pages) words
+                else
+                  (* Make new page *)
+                  make_pages ([ cur_word ] :: List.rev cur_page :: pages) words
+            | [] -> make_pages ([ cur_word ] :: pages) words)
+        | [] -> make_pages [ [ "" ] ] (cur_word :: words))
+    | [] -> (
+        match acc with
+        | cur_page :: pages -> List.rev (List.rev cur_page :: pages)
+        | [] -> [])
+  in
+  make_pages [ [ "" ] ] text
+
+(** [print_info page cursor_x cursor_y] prints [page] of the info screen with
+    the button corresponding to [(cursor_x, cursor_y)] highlighted. *)
+let print_info page cursor_x cursor_y =
   let open ANSITerminal in
   erase Screen;
   print_string [ Reset; Bold; blue; on_white ] "   INFO   ";
   new_lines 1;
-  print_endline (get_file "data/menu/info.txt");
+  let lines =
+    List.fold_left
+      (fun acc line ->
+        let line = String.split_on_char ' ' line in
+        List.iter (fun word -> printf [] "%s " (color_string word)) line;
+        print_newline ();
+        acc - 1)
+      (terminal_height () - 5)
+      (List.nth (info_pages ()) page)
+  in
+  new_lines lines;
+  spaces ((terminal_width () - 20) / 2);
+  print_button (cursor_x = 0 && cursor_y = 0) "Prev";
+  spaces 6;
+  print_button (cursor_x = 1 && cursor_y = 0) "Next";
   new_lines 2;
-  new_lines (terminal_height () - 11);
-  print_back true;
-  flush stdout;
-  let* key_stroke = Lwt_io.(read_char stdin) in
-  match key_stroke with
-  | '\n' | ' ' | 'b' | 'B' -> menu 3
-  | 'q' | 'Q' -> quit ()
-  | _ -> info ()
+  spaces ((terminal_width () - 7) / 2);
+  print_back (cursor_y = 1);
+  flush stdout
+
+(* ===== END OF INFO ===== *)
+
+(** [info page cursor_x cursor_y] displays [page] of the info screen with the
+    button correpsonding to [(cursor_x, cursor_y)] highlighted. It contains
+    basic information about the game and how to play. *)
+let rec info page cursor_x cursor_y =
+  print_info page cursor_x cursor_y;
+  (* Reprint every second in case terminal has resized *)
+  let* input = Lwt.pick (get_input 1.0) in
+  match input with
+  | Some x -> (
+      match x with
+      | '\n' ->
+          if cursor_y = 1 then menu 3
+          else if cursor_x = 0 then info (max 0 (page - 1)) cursor_x cursor_y
+          else
+            info
+              (min (List.length (info_pages ()) - 1) (page + 1))
+              cursor_x cursor_y
+      | ' ' | 'b' -> menu 3
+      | 'q' | 'Q' -> quit ()
+      | 's' | 'S' | 'B' -> info page cursor_x (min 1 (cursor_y + 1))
+      | 'w' | 'W' | 'A' -> info page cursor_x (max 0 (cursor_y - 1))
+      | 'a' | 'D' -> info page (max (cursor_x - 1) 0) cursor_y
+      | 'd' | 'C' -> info page (min 1 (cursor_x + 1)) cursor_y
+      | _ -> info page cursor_x cursor_y)
+  | None -> info page cursor_x cursor_y
 
 (** [credits ()] displays the credits screen. *)
 and credits () =
@@ -741,7 +844,7 @@ and menu cursor =
           game_loop ()
       | 1 -> levels_screen 0 0
       | 2 -> settings 0 0
-      | 3 -> info ()
+      | 3 -> info 0 0 0
       | 4 -> credits ()
       | 5 -> quit ()
       | _ -> menu cursor)
