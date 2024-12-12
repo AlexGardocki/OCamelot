@@ -141,18 +141,18 @@ let remove_enemy lvl enemy =
 let update_enemies lvl player =
   List.iter
     (fun enemy ->
-      let enemy_pos = Enemy.pos enemy in
-      if Enemy.is_shooting enemy then
+      if Enemy.is_shooting enemy (is_collision lvl) (width lvl) then
         (* Shoot cannon by creating projectile *)
         lvl.enemies <-
           Enemy.init_projectile
-            (Point.translate enemy_pos (2 * Enemy.dir enemy) 0)
+            (Point.translate (Enemy.pos enemy) (1 * Enemy.dir enemy) 0)
             (Enemy.dir enemy)
           :: lvl.enemies)
     lvl.enemies;
+
   List.iter
     (fun enemy ->
-      let dead = Enemy.update enemy lvl.width (is_collision lvl) player in
+      let dead = Enemy.update enemy (width lvl) (is_collision lvl) player in
       if dead || Point.y (Enemy.pos enemy) >= lvl.height then
         remove_enemy lvl enemy)
     lvl.enemies

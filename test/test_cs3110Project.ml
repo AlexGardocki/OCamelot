@@ -730,8 +730,13 @@ let cannon_shooting_test =
   QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
       Random.init 42;
       let cannon = Enemy.init_cannon (Point.init 0 0) in
+
+      (* A dummy collision function that always returns false *)
+      let no_collision _ = false in
+      let width = 100 in
+
       let shooting_results =
-        List.init 100 (fun _ -> Enemy.is_shooting cannon)
+        List.init 100 (fun _ -> Enemy.is_shooting cannon no_collision width)
       in
       let shooting_count =
         List.length (List.filter (fun x -> x) shooting_results)
@@ -745,7 +750,14 @@ let non_cannon_shooting_test =
   QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
       let goomba = Enemy.init (Point.init 0 0) in
       let bat = Enemy.init_bat (Point.init 1 1) in
-      (not (Enemy.is_shooting goomba)) && not (Enemy.is_shooting bat))
+
+      (* Dummy collision function and arbitrary width *)
+      let no_collision _ = false in
+      let width = 100 in
+
+      (not (Enemy.is_shooting goomba no_collision width)) 
+      && (not (Enemy.is_shooting bat no_collision width)))
+
 
 (**[update_projectile_test] tests whether a projectile will die when
 it reaches above the projectile life the boolean will change*)
