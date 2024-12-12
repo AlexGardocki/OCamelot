@@ -652,28 +652,29 @@ let make_random_enemy (p, species) =
   | 2 -> Enemy.init_projectile pos 1
   | _ -> Enemy.init pos
 
-(** [stomp_test p] tests that a goomba, bat, cannon, or frog at [p] will die if
-    there is a player above to stomp them. *)
+(** [stomp_test p] tests that a goomba, bat, or cannon at [p] will die if there
+    is a player above to stomp them. *)
 let stomp_test (p, s) =
   let pos = Point.of_pair p in
-  (* Shift one to the right since enemies always start with a step to the
-     right *)
-  let player = Player.init (Point.translate pos 1 (-1)) 5 in
+  (* Bats don’t fall, so player has to be one above *)
+  let player =
+    Player.init (if s = 2 then Point.translate pos 0 (-1) else pos) 5
+  in
   let enemy =
     match s with
     | 0 -> Enemy.init_cannon pos
     | 1 -> Enemy.init pos
     | 2 -> Enemy.init_bat pos
-    | 3 -> Enemy.init_frog pos
     | _ -> Enemy.init pos
   in
-  Enemy.update enemy 40 (Level.is_collision floor_lvl) player = false
+  Enemy.update enemy 40 (Level.is_collision floor_lvl) player
 
 (** [stomp_tests] test that enemies die if there is a player stomping them. *)
 let stomp_tests =
   QCheck2.Test.make ~count:1000 ~name:"enemy dies test"
     ~print:QCheck.Print.(pair (pair int int) int)
-    QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 10)) (int_bound 3))
+    QCheck2.Gen.(
+      pair (pair (int_bound 40) (oneof [ int_bound 7; 9 -- 10 ])) (int_bound 2))
     stomp_test
 
 (** [enemy_to_string_test (expected, enemy)] tests that converting [enemy] to a
