@@ -9,8 +9,7 @@ let draw_level_string (level : Level.t) (player : Player.t) window_width
   let half_window_w = window_width / 2 in
   let half_window_h = window_height / 2 in
   let start_x = max 0 (Point.x player_pos - half_window_w) in
-  let end_x =
-    min (Level.width level - 1) (Point.x player_pos + half_window_w - 1)
+  let end_x = min (Level.width level+4) (Point.x player_pos + half_window_w - 1)
   in
   let start_y = max 0 (Point.y player_pos - half_window_h) in
   let end_y =

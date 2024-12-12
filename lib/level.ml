@@ -17,7 +17,7 @@ type t = {
     None of these blocks, enemies, or powerups represent an entity in the same
     position as any of the others. *)
 
-let empty ?(w = 40) ?(h = 10) () =
+let empty ?(w = 50) ?(h = 10) () =
   { blocks = []; enemies = []; powerups = []; width = w; height = h }
 
 let width lvl = lvl.width
@@ -149,7 +149,7 @@ let init_dim csv =
   ref
     (if fst_r 0 |> String.lowercase_ascii = "d" then
        try
-         let w = fst_r 1 |> int_of_string in
+         let w = (fst_r 1 |> int_of_string) in
          let h = fst_r 2 |> int_of_string in
          csv := List.tl !csv;
          empty ~w ~h ()
