@@ -383,8 +383,8 @@ let print_game_over () =
     levels screen. *)
 let levels_screen_cols = 3
 
-(** [level_screen_rows] is the number of rows of levels to display on the levels
-    screen. *)
+(** [levels_screen_rows] is the number of rows of levels to display on the
+    levels screen. *)
 let levels_screen_rows = 2
 
 (** [print_levels_screen cursor_x cursor_y] prints the levels screen with the
@@ -612,11 +612,14 @@ and levels_screen cursor_x cursor_y =
       else
         let level_num = 1 + cursor_x + (cursor_y * levels_screen_cols) in
         reset_game ();
-        (* Only level 1 is currently implemented *)
-        if level_num = 1 then
-          cur_level :=
-            Level.init (Printf.sprintf "data/levels/level%i.csv" level_num)
-        else if cursor_y = levels_screen_rows then cur_level := !editor_lvl;
+        (if cursor_y = levels_screen_rows then cur_level := !editor_lvl
+         else
+           (* Only levels 1 and 2 are currently implemented *)
+           match level_num with
+           | 1 | 2 ->
+               cur_level :=
+                 Level.init (Printf.sprintf "data/levels/level%i.csv" level_num)
+           | _ -> ());
         game_loop ()
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->

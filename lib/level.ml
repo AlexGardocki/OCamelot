@@ -86,7 +86,7 @@ let move player dx dy lvl =
     Point.bound
       (Point.translate (Player.pos player) dx dy)
       (0, width lvl - 1)
-      (0, height lvl - 1)
+      (0, height lvl)
   in
   if not (is_block lvl new_pos) then Player.set_pos player new_pos
 
@@ -117,7 +117,7 @@ let update_player player lvl input =
   | Input.Right -> move player 1 0 lvl
   | _ -> ());
   if Player.is_invulnerable player then Player.dec_invul_time player
-  else if is_enemy lvl player_pos then (
+  else if is_enemy lvl player_pos || Point.y player_pos = lvl.height then (
     Player.decrement_lives player;
     Player.make_invulnerable player)
   else if is_powerup lvl player_pos then
@@ -150,7 +150,8 @@ let update_enemies lvl player =
   List.iter
     (fun enemy ->
       let dead = Enemy.update enemy lvl.width (is_collision lvl) player in
-      if dead then remove_enemy lvl enemy)
+      if dead || Point.y (Enemy.pos enemy) >= lvl.height then
+        remove_enemy lvl enemy)
     lvl.enemies
 
 (** [init_dim csv] is a reference to an empty level with dimensions based on
@@ -175,27 +176,30 @@ let init path =
     List.iter
       (fun r ->
         let y = int_of_string (List.nth r 0) in
-        List.iteri
-          (fun x c ->
-            if String.trim c = "" then ()
-            else
-              let name =
-                String.sub c 1 (String.length c - 1)
-                |> String.trim |> String.lowercase_ascii
-              in
-              if String.starts_with ~prefix:"B" c then
-                acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
-              else if String.starts_with ~prefix:"E" c then
-                if name = "frog" then
-                  acc := add_enemy !acc (Enemy.init_frog (Point.init x y))
-                else if name = "cannon" then
-                  acc := add_enemy !acc (Enemy.init_cannon (Point.init x y))
-                else if name = "bat" then
-                  acc := add_enemy !acc (Enemy.init_bat (Point.init x y))
-                else acc := add_enemy !acc (Enemy.init (Point.init x y))
-              else if String.starts_with ~prefix:"P" c then
-                acc := add_powerup !acc (Powerup.init (Point.init x y) name))
-          (List.tl r))
+        if y >= 0 && y < !acc.height then
+          List.iteri
+            (fun x c ->
+              if x >= 0 && x < !acc.width then
+                if String.trim c = "" then ()
+                else
+                  let name =
+                    String.sub c 1 (String.length c - 1)
+                    |> String.trim |> String.lowercase_ascii
+                  in
+                  if String.starts_with ~prefix:"B" c then
+                    acc :=
+                      add_block !acc (Block.init (Point.of_pair (x, y)) name)
+                  else if String.starts_with ~prefix:"E" c then
+                    if name = "frog" then
+                      acc := add_enemy !acc (Enemy.init_frog (Point.init x y))
+                    else if name = "cannon" then
+                      acc := add_enemy !acc (Enemy.init_cannon (Point.init x y))
+                    else if name = "bat" then
+                      acc := add_enemy !acc (Enemy.init_bat (Point.init x y))
+                    else acc := add_enemy !acc (Enemy.init (Point.init x y))
+                  else if String.starts_with ~prefix:"P" c then
+                    acc := add_powerup !acc (Powerup.init (Point.init x y) name))
+            (List.tl r))
       !csv;
     !acc
 
