@@ -183,7 +183,7 @@ let update t level_width is_collision player =
   let enemy_died =
     match t.species with
     | Goomba -> update_goomba t level_width is_collision player_pos
-    | Bat -> update_goomba t level_width is_collision player_pos
+    | Bat -> update_bat t level_width is_collision player_pos
     | Cannon -> update_cannon t level_width is_collision player_pos
     | Projectile ->
         if t.move_counter > projectile_life then true

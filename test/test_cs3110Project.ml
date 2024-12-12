@@ -148,8 +148,8 @@ let enemy_zero = Enemy.init (Point.init 0 0)
     (Goombas) in positions [ (0, 0); (0, 3); (0, 6); (0, 0); (3, 0); (6, 0) ]. *)
 let t_rc =
   lvl_of_lsts
-    [ (0, 0); (0, 2); (0, 4); (0, 6); (0, 0); (2, 0); (4, 0); (6, 0) ]
-    [ (0, 0); (0, 3); (0, 6); (0, 0); (3, 0); (6, 0) ]
+    [ (0, 0); (2, 0); (4, 0); (6, 0); (0, 2); (0, 4); (0, 6) ]
+    [ (3, 0); (5, 0); (0, 3); (0, 5) ]
 
 (* ===== END OF LIST TESTS ===== *)
 
@@ -652,8 +652,8 @@ let make_random_enemy (p, species) =
   | 2 -> Enemy.init_projectile pos 1
   | _ -> Enemy.init pos
 
-(** [stomp_test p] tests that a goomba, bat, or cannon at [p] will die if there
-    is a player above to stomp them. *)
+(** [stomp_test p] tests that a goomba, bat, cannon, or frog at [p] will die if
+    there is a player above to stomp them. *)
 let stomp_test (p, s) =
   let pos = Point.of_pair p in
   (* Shift one to the right since enemies always start with a step to the
@@ -664,6 +664,7 @@ let stomp_test (p, s) =
     | 0 -> Enemy.init_cannon pos
     | 1 -> Enemy.init pos
     | 2 -> Enemy.init_bat pos
+    | 3 -> Enemy.init_frog pos
     | _ -> Enemy.init pos
   in
   Enemy.update enemy 40 (Level.is_collision floor_lvl) player = false
@@ -672,7 +673,7 @@ let stomp_test (p, s) =
 let stomp_tests =
   QCheck2.Test.make ~count:1000 ~name:"enemy dies test"
     ~print:QCheck.Print.(pair (pair int int) int)
-    QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 10)) (int_bound 2))
+    QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 10)) (int_bound 3))
     stomp_test
 
 (** [enemy_to_string_test (expected, enemy)] tests that converting [enemy] to a
@@ -681,6 +682,7 @@ let enemy_to_string_test (expected, enemy) =
   "enemy to string test" >:: fun _ ->
   assert_equal expected (Enemy.to_string enemy) ~printer:Fun.id
 
+(** [enemy_to_string_tests] is a list of [enemy_to_string_test]. *)
 let enemy_to_string_tests =
   List.map enemy_to_string_test
     [
@@ -691,10 +693,13 @@ let enemy_to_string_tests =
       ("Enemy (Bat) at (3,3)", Enemy.init_bat (Point.init 3 3));
     ]
 
+(** [enemy_string_rep_test (expected, enemy)] tests that
+    [Enemy.string_rep enemy] is [expected]. *)
 let enemy_string_rep_test (expected, enemy) =
   "enemy string_rep test" >:: fun _ ->
   assert_equal expected (Enemy.string_rep enemy) ~printer:Fun.id
 
+(** [enemy_string_rep_tests] is a list of [enemy_string_rep_test]. *)
 let enemy_string_rep_tests =
   List.map enemy_string_rep_test
     [
@@ -705,9 +710,11 @@ let enemy_string_rep_tests =
       ("B", Enemy.init_bat (Point.init 3 3));
     ]
 
+(** [dir_test (expected, enemy)] tests that [Enemy.dir enemy] is [expected]. *)
 let dir_test (expected_dir, enemy) =
   "dir test" >:: fun _ -> assert_equal expected_dir (Enemy.dir enemy)
 
+(** [dir_tests] is a list of [dir_test]. *)
 let dir_tests =
   [
     dir_test (1, Enemy.init (Point.init 0 0));
@@ -1003,8 +1010,8 @@ let list_tests =
   (* [get_column t_rc 0] and [get_row t_rc 0] returns the points that are in
      column 0 and row 0 respectively. *)
   @ get_rc_test
-      ( [ (0, 0); (0, 2); (0, 3); (0, 4); (0, 6) ],
-        [ (0, 0); (2, 0); (3, 0); (4, 0); (6, 0) ] )
+      ( [ (0, 0); (0, 2); (0, 3); (0, 4); (0, 5); (0, 6) ],
+        [ (0, 0); (2, 0); (3, 0); (4, 0); (5, 0); (6, 0) ] )
       (t_rc, 0)
     (* [get_column t_rc 1] and [get_row t_rc 1] returns an empty list since
        [t_rc] does not contain any points in either column 1 and row 1. *)
@@ -1025,6 +1032,10 @@ let list_tests =
       to_csv_test
         (Csv.load "../data/test/test_all.csv")
         (init "../data/test/test_all.csv");
+      (* The level object generated from [init (to_csv t_rc)] is [t_rc]. *)
+      (Csv.save "../data/test/csv_test.csv" (to_csv t_rc);
+       "csv_test" >:: fun _ ->
+       assert_equal (init "../data/test/csv_test.csv") t_rc ~printer:to_string);
       (* [clear_pos t point] returns [t] if there is no blocks, enemies, or
          powerups at point [point]. *)
       clear_pos_test (empty ()) (empty (), (0, 0));
