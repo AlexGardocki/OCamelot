@@ -3,8 +3,9 @@ type t
     any). *)
 
 val init : Point.t -> string -> t
-(** [init pos ?value species_str] is a powerup of species [species_str] with
-    position [pos]. If [species_str = "Coin"], its value is [value]. Raises
+(** [init pos species_str] is a powerup of species [species_str] with position
+    [pos]. If [species_str] is a numer, the powerup is a coin with value
+    [string_of_int species_str]. Raises
     [Failure "Powerup.init: invalid species"] if [species_str] does not
     correspond to any species. *)
 

@@ -1,9 +1,9 @@
 val draw_level_string : Level.t -> Player.t -> int -> int -> string
-(** [draw_level_string storage player window_width window_height] generates a
-    string representation of game level centered on the player's position. 'P'
-    represents the player, '#' represents collision objects, and ' ' represents
-    empty spaces. It displays the viewable area defined by the level's size and
-    the viewable window ([window_width], [window_height]). *)
+(** [draw_level_string level player window_width window_height] generates a
+    string representation of level [level] centered on the [player]'s position.
+    'P' represents the player, '#' represents collision objects, and ' '
+    represents empty spaces. It displays the viewable area defined by the
+    level's size and the viewable window ([window_width], [window_height]). *)
 
 val level_editor_string : Level.t -> Point.t -> Point.t -> int -> int -> string
 (** [level_editor_string lvl cam_pos cursor_pos window_width window_height]

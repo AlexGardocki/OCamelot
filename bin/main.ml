@@ -719,7 +719,7 @@ and levels_screen cursor_x cursor_y =
          else
            (* Only levels 1 and 2 are currently implemented *)
            match level_num with
-           | 1 | 2 ->
+           | 1 | 2 | 3 ->
                cur_level :=
                  Level.init (Printf.sprintf "data/levels/level%i.csv" level_num)
            | _ -> ());
@@ -861,7 +861,8 @@ and game_loop () =
   let input = get_input frame_time in
 
   let* () = frame_pause in
-  Display.draw_level !cur_level player window_width window_height;
+  Display.draw_level !cur_level player (terminal_width ())
+    (terminal_height () - if Settings.is_on dev_mode then 6 else 3);
   (* Print extras if developer mode is on *)
   if Settings.is_on dev_mode then print_dev_info ();
   frames := (1 + !frames) mod fps;
