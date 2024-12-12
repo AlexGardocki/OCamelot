@@ -81,7 +81,18 @@ let string_rep t =
 
 let pos t = t.pos
 let dir t = t.dir
-let is_shooting t = t.species = Cannon && Random.int 100 < shoot_frequency
+
+let can_shoot t is_collision level_width =
+  if t.species <> Cannon then false
+  else
+    let spawn_x = Point.x t.pos + (1 * t.dir) in
+    let spawn_pos = Point.init spawn_x (Point.y t.pos) in
+    spawn_x >= 0 && spawn_x < level_width && not (is_collision spawn_pos)
+
+let is_shooting t is_collision level_width =
+  t.species = Cannon
+  && Random.int 100 < shoot_frequency
+  && can_shoot t is_collision level_width
 
 (** [try_horizontal_move t level_width is_collision dx] attempts to move enemy
     [t] horizontally by [dx], checking bounds and collisions. If possible,
@@ -188,11 +199,19 @@ let update t level_width is_collision player =
     | Bat -> update_bat t level_width is_collision player_pos
     | Cannon -> update_cannon t level_width is_collision player_pos
     | Projectile ->
+        (* If projectile life exceeded, die *)
         if t.move_counter > projectile_life then true
+          (* If the projectile hits the player, die *)
         else if t.pos = player_pos then true
-        else if t.move_counter mod move_time Projectile = 0 then
-          not (try_horizontal_move t level_width is_collision t.dir)
-        else false
+        else
+          (* Attempt to move horizontally every frame now *)
+          let blocked =
+            not (try_horizontal_move t level_width is_collision t.dir)
+          in
+          if blocked then
+            (* If we can't move forward due to a wall or boundary, die *)
+            true
+          else false
     | Frog -> update_frog t level_width is_collision player_pos
   in
   if player_pos = t.pos && not (Player.is_invulnerable player) then (

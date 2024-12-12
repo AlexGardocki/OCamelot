@@ -34,10 +34,7 @@ val dir : t -> int
 val species : t -> string
 (** [species t] is the species of [t]. *)
 
-val is_shooting : t -> bool
-(** [is_shooting t] is [true] if [t] is currently shooting a projectile.
-    Otherwise, it is [false]. If [t] cannot shoot projectiles, it is always
-    [false]. *)
+val is_shooting : t -> (Point.t -> bool) -> int -> bool
 
 val update : t -> int -> (Point.t -> bool) -> Player.t -> bool
 (** [update t level_width is_collision player] updates the position and behavior
