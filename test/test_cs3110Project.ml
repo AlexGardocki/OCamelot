@@ -108,6 +108,18 @@ let is_collision_test expected input =
        (Point.init (snd input |> fst) (snd input |> snd)))
     "is_collision" string_of_bool
 
+(** [clear_pos_test expected input] is a test that tests [clear_pos]. *)
+let clear_pos_test expected input =
+  make_test expected
+    (clear_pos (fst input) (snd input |> Point.of_pair))
+    "clear_pos" to_string
+
+(** [enemy_at_test expected input] is a test that tests [enemy_at]. *)
+let enemy_at_test expected input =
+  make_test expected
+    (enemy_at (fst input) (snd input))
+    "clear_pos" Enemy.to_string
+
 (** [to_csv_test expected input] is a test that tests [to_csv]. *)
 let to_csv_test expected input =
   make_test expected (to_csv input) "to_csv"
@@ -127,6 +139,9 @@ let obj_a = Point.init 0 0
 
 (** [obj_b] is a Point with position (1, 5). *)
 let obj_b = Point.init 1 5
+
+(** [enemy_zero] is an enemy (Goomba) at position (0, 0). *)
+let enemy_zero = Enemy.init (Point.init 0 0)
 
 (** [t_rc] is a Level object with blocks in positions
     [(0, 0); (0, 2); (0, 4); (0, 6); (0, 0); (2, 0); (4, 0); (6, 0)] and enemies
@@ -1005,6 +1020,18 @@ let list_tests =
       is_collision_test false (t_rc, (0, 1));
       (* An empty Level object should be converted to [[[ "d"; "40"; "10" ]]] *)
       to_csv_test [ [ "d"; "50"; "10" ] ] (empty ());
+      (* [clear_pos t point] returns [t] if there is no blocks, enemies, or
+         powerups at point [point]. *)
+      clear_pos_test (empty ()) (empty (), (0, 0));
+      (* [clear_pos t point] returns [t] without the block, enemy, or powerup at
+         point [point]. *)
+      clear_pos_test (empty ())
+        (add_block (empty ()) (Block.init (Point.init 0 0) ""), (0, 0));
+      clear_pos_test (empty ())
+        (add_enemy (empty ()) (Enemy.init (Point.init 0 0)), (0, 0));
+      clear_pos_test (empty ())
+        (add_powerup (empty ()) (Powerup.init (Point.init 0 0) "0"), (0, 0));
+      (* enemy_at_test; *)
     ]
 
 (** [level_gen_tests] is all tests for the level generator. *)
