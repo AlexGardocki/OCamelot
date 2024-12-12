@@ -1,5 +1,10 @@
 open ANSITerminal
 
+(**[gen_rep_str n str] is a helper method that returns a string with [n] repeats
+   of string [str]*)
+let rec gen_rep_string n str =
+  if n = 0 then "" else str ^ gen_rep_string (n - 1) str
+
 let draw_level_string (level : Level.t) (player : Player.t) window_width
     window_height =
   let level_string = ref "" in
@@ -9,7 +14,8 @@ let draw_level_string (level : Level.t) (player : Player.t) window_width
   let half_window_w = window_width / 2 in
   let half_window_h = window_height / 2 in
   let start_x = max 0 (Point.x player_pos - half_window_w) in
-  let end_x = min (Level.width level+4) (Point.x player_pos + half_window_w - 1)
+  let end_x =
+    min (Level.width level + 4) (Point.x player_pos + half_window_w - 1)
   in
   let start_y = max 0 (Point.y player_pos - half_window_h) in
   let end_y =
@@ -109,9 +115,12 @@ let level_editor_string (lvl : Level.t) (cam_pos : Point.t)
 
 let draw_level storage (player : Player.t) window_width window_height =
   erase Screen;
+
   print_string [] (draw_level_string storage player window_width window_height);
+  print_endline
+    (sprintf [ Foreground Yellow ] "Lives: %s"
+       (gen_rep_string (Player.lives player) "* "));
   print_newline ();
-  Printf.printf "%d\n" (Player.lives player);
 
   flush stdout
 

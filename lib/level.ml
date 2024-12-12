@@ -149,7 +149,7 @@ let init_dim csv =
   ref
     (if fst_r 0 |> String.lowercase_ascii = "d" then
        try
-         let w = (fst_r 1 |> int_of_string) in
+         let w = fst_r 1 |> int_of_string in
          let h = fst_r 2 |> int_of_string in
          csv := List.tl !csv;
          empty ~w ~h ()
