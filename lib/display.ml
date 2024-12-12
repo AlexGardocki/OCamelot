@@ -67,6 +67,12 @@ let draw_editor_char level cam_pos cursor_pos x y i j size =
   else if pos = player_pos then sprintf [ green ] "P"
   else sprintf [ Foreground Default ] " "
 
+(**[display_string lvl entity_pos cursor_pos window_width window_height 
+  size draw_fun is_editor]
+   returns the string representation of the level at a specified [entity_pos],
+   [cursor_pos] if in editing mode, [window_width] [window_height], [size], with
+   appropriate character draw function [draw_fun], and [is_editor] which is
+   whether the application is in editing mode or not*)
 let display_string (lvl : Level.t) (entity_pos : Point.t) (cursor_pos : Point.t)
     window_width window_height size draw_fun is_editor =
   let level_string = ref "" in
