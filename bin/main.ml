@@ -710,7 +710,7 @@ and levels_screen cursor_x cursor_y =
   print_levels_screen cursor_x cursor_y;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
-  | '\n' | ' ' ->
+  | '\n' | ' ' -> (
       if cursor_y = levels_screen_rows + 2 then
         (* Back button returns to menu *)
         menu 1
@@ -720,15 +720,20 @@ and levels_screen cursor_x cursor_y =
       else
         let level_num = 1 + cursor_x + (cursor_y * levels_screen_cols) in
         reset_game ();
-        (if cursor_y = levels_screen_rows then cur_level := !editor_lvl
-         else
-           (* Only levels 1 and 2 are currently implemented *)
-           match level_num with
-           | 1 | 2 | 3 ->
-               cur_level :=
-                 Level.init (Printf.sprintf "data/levels/level%i.csv" level_num)
-           | _ -> ());
-        game_loop ()
+        if cursor_y = levels_screen_rows then (
+          cur_level := !editor_lvl;
+          game_loop ())
+        else
+          (* Only levels 1 and 2 are currently implemented *)
+          match level_num with
+          | 1 | 2 | 3 | 4 | 5 | 6 ->
+              cur_level :=
+                Level.init (Printf.sprintf "data/levels/level%i.csv" level_num);
+              let* () =
+                narrator (Printf.sprintf "data/narrator/level%i.txt" level_num)
+              in
+              game_loop ()
+          | _ -> game_loop ())
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->
       levels_screen cursor_x (min (cursor_y + 1) (levels_screen_rows + 2))
