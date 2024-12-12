@@ -51,3 +51,13 @@ val end_jump : t -> unit
 
 val jump_height : t -> int
 (** [jump_height] is the maximum height [player] can jump. *)
+
+val invul_max : int
+(** [invul_max] is the maximum value of the invulnerability timer. *)
+
+val inc_coins : t -> int -> unit
+(** [inc_coins player coins] increases the number of coins that [player] has
+    collected by [coins]. *)
+
+val reset_coins : t -> unit
+(** [reset_coins player] resets the number of coins that [player] has to [0]. *)

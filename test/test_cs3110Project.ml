@@ -121,8 +121,10 @@ let t_rc =
 (* ===== END OF LIST TESTS ===== *)
 
 (* ===== LEVEL_GEN TESTS ===== *)
+
 let level_gen_test expected path =
   make_test expected (Level.init path) "level_gen" to_string
+
 (* ===== END OF LEVEL_GEN TESTS ===== *)
 
 (* ===== PHYSICS TESTS ===== *)
@@ -190,9 +192,8 @@ let staircase_lvl =
     (List.init 20 (fun i -> (i, 29 - i)) @ List.init 19 (fun i -> (i + 1, 29)))
     []
 
-(** [max_jump_test (x, y)] tests that an uninhibited jump starting at
-    [(x,
-   y)] in [staircase_lvl] reaches the max jump height. *)
+(** [max_jump_test (x, y)] tests that an uninhibited jump starting at [(x, y)]
+    in [staircase_lvl] reaches the max jump height. *)
 let max_jump_test (x, y) =
   let player = Player.init (Point.init x y) 5 in
   (* Use minimum because upwards is negative y direction *)
@@ -229,6 +230,7 @@ let jump_lim_test block_y =
     (28 - min block_y (Player.jump_height player))
     !min_y ~printer:string_of_int
 
+(** [jump_lim_tests] test that a player cannot jump through blocks above them. *)
 let jump_lim_tests = List.init 10 jump_lim_test
 
 (** [end_momentum_test] tests that after a player hits a block above them, they
@@ -637,6 +639,8 @@ let stomp_tests =
     QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 10)) (int_bound 2))
     stomp_test
 
+(** [enemy_to_string_test (expected, enemy)] tests that converting [enemy] to a
+    string results in [expected]. *)
 let enemy_to_string_test (expected, enemy) =
   "enemy to string test" >:: fun _ ->
   assert_equal expected (Enemy.to_string enemy) ~printer:Fun.id
@@ -648,7 +652,7 @@ let enemy_to_string_tests =
       ("Enemy (Cannon) at (5,5)", Enemy.init_cannon (Point.init 5 5));
       ("Enemy (Frog) at (7,1)", Enemy.init_frog (Point.init 7 1));
       ("Enemy (Projectile) at (5,4)", Enemy.init_projectile (Point.init 5 4) 1);
-      ("Enemy (Bat) at (3,3)",Enemy.init_bat (Point.init 3 3));
+      ("Enemy (Bat) at (3,3)", Enemy.init_bat (Point.init 3 3));
     ]
 
 let enemy_string_rep_test (expected, enemy) =
@@ -659,15 +663,14 @@ let enemy_string_rep_tests =
   List.map enemy_string_rep_test
     [
       ("G", Enemy.init (Point.init 2 5));
-      ("C", Enemy.init_cannon (Point.init 5 5)); 
+      ("C", Enemy.init_cannon (Point.init 5 5));
       ("F", Enemy.init_frog (Point.init 7 1));
       ("-", Enemy.init_projectile (Point.init 5 4) 1);
       ("B", Enemy.init_bat (Point.init 3 3));
     ]
 
 let dir_test (expected_dir, enemy) =
-  "dir test" >:: fun _ ->
-  assert_equal expected_dir (Enemy.dir enemy)
+  "dir test" >:: fun _ -> assert_equal expected_dir (Enemy.dir enemy)
 
 let dir_tests =
   [
@@ -676,59 +679,45 @@ let dir_tests =
     dir_test (1, Enemy.init_frog (Point.init 7 8));
   ]
 
-
 let cannon_shooting_test =
   let name = "Cannon shoots test" in
-  QCheck2.Test.make ~count:1000 ~name
-    QCheck2.Gen.unit
-    (fun () ->
+  QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
       Random.init 42;
       let cannon = Enemy.init_cannon (Point.init 0 0) in
-      let shooting_results = 
-        List.init 100 (fun _ -> Enemy.is_shooting cannon) 
+      let shooting_results =
+        List.init 100 (fun _ -> Enemy.is_shooting cannon)
       in
-      let shooting_count = 
+      let shooting_count =
         List.length (List.filter (fun x -> x) shooting_results)
       in
-      shooting_count > 0
-    )
+      shooting_count > 0)
 
 let non_cannon_shooting_test =
   let name = "Non-Cannon never shoots test" in
-  QCheck2.Test.make ~count:1000 ~name
-    QCheck2.Gen.unit
-    (fun () ->
+  QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
       let goomba = Enemy.init (Point.init 0 0) in
       let bat = Enemy.init_bat (Point.init 1 1) in
-      not (Enemy.is_shooting goomba) && not (Enemy.is_shooting bat)
-    )
+      (not (Enemy.is_shooting goomba)) && not (Enemy.is_shooting bat))
 
 let update_projectile_test =
   let name = "Projectile dies correctly when there is no collision" in
-  QCheck2.Test.make ~count:100 ~name
-    QCheck2.Gen.unit
-    (fun () ->
+  QCheck2.Test.make ~count:100 ~name QCheck2.Gen.unit (fun () ->
       let pos = Point.init 0 0 in
       let projectile = Enemy.init_projectile pos 1 in
       let dummy_player = Player.init (Point.init 10 10) 5 in
       let is_collision _ = false in
-      let results = 
+      let results =
         List.init (40 + 2) (fun i ->
-          let result = Enemy.update projectile 10 is_collision dummy_player in
-          (i, result))
-        in
-        let (last_frame, last_result) = List.nth results (40 + 1) in
-        let (life_frame, life_result) = List.nth results 35 in
-        last_frame = 41 &&
-        last_result = true &&
-        life_result = false
-    )
+            let result = Enemy.update projectile 10 is_collision dummy_player in
+            (i, result))
+      in
+      let last_frame, last_result = List.nth results (40 + 1) in
+      let life_frame, life_result = List.nth results 35 in
+      last_frame = 41 && last_result = true && life_result = false)
 
 let update_player_test =
   let name = "Player lives and invulnerability test in update" in
-  QCheck2.Test.make ~count:100 ~name
-    QCheck2.Gen.unit
-    (fun () ->
+  QCheck2.Test.make ~count:100 ~name QCheck2.Gen.unit (fun () ->
       let pos = Point.init 0 0 in
       let projectile = Enemy.init_projectile pos 1 in
       let dummy_player = Player.init pos 5 in
@@ -736,180 +725,218 @@ let update_player_test =
       let _ = Enemy.update projectile 10 is_collision dummy_player in
       let lives_after_collision = Player.lives dummy_player in
       let is_invulnerable = Player.is_invulnerable dummy_player in
-      lives_after_collision = 4 &&
-      is_invulnerable
-    )
-
+      lives_after_collision = 4 && is_invulnerable)
 
 (* ===== END OF ENEMY TESTS ===== *)
 
-(* ===== INVULNERABILITY/LIVES TESTS ===== *)
-let random_player_test name =
-  QCheck2.Test.make ~count:1000 ~name
-    ~print:QCheck.Print.(pair (pair int int) int)
-    QCheck2.Gen.(pair (pair (int_bound 10) (int_bound 10)) (int_bound 10))
+(* ===== PLAYER INVULNERABILITY/LIVES/COINS TESTS ===== *)
 
-(** [make_invulnerable_test ((x, y), lives)] tests that a player with position
-    [(x, y)] and lives [lives] works correctly with invulnerability. *)
-let make_invulnerable_test ((x, y), lives) =
-  let pos = Point.of_pair (x, y) in
-  let player = Player.init pos lives in
+(** [random_player_test name (rand_min, rand_max) f] tests
+    [f player pos lives rand] on 1000 random [player]s, each with position
+    [pos], lives [lives], and a random input [rand] between [rand_min] and
+    [rand_max]. *)
+let random_player_test name (rand_min, rand_max) f =
+  QCheck2.Test.make ~count:1000 ~name
+    ~print:QCheck.Print.(triple (pair int int) int int)
+    QCheck2.Gen.(
+      triple
+        (pair (int_bound 10) (int_bound 10))
+        (int_bound 10) (rand_min -- rand_max))
+    (fun (p, lives, rand) ->
+      let pos = Point.of_pair p in
+      let player = Player.init pos lives in
+      f player pos lives rand)
+
+(** [make_invulnerable_test player pos lives rand] tests that a player [player]
+    with position [pos] and lives [lives] works correctly with invulnerability. *)
+let make_invulnerable_test player _ _ _ =
   Player.make_invulnerable player;
-  Player.invul_time player = 10
+  Player.invul_time player = Player.invul_max
 
 (** [invulnerable_tests] test that the invulnerability are accurate. *)
 let invulnerability_tests =
-  random_player_test "invulnerability test" make_invulnerable_test
+  random_player_test "invulnerability test" (0, 0) make_invulnerable_test
 
-(** [make_decrement_lives_test ((x, y), lives)] tests that a player with
-    position [(x, y)] and lives [lives] decrements by exactly one. *)
-let make_decrement_lives_test ((x, y), lives) =
-  let pos = Point.of_pair (x, y) in
-  let player = Player.init pos lives in
-  let after = Player.lives player - 1 in
+(** [make_decrement_lives_test player pos lives rand] tests that a player
+    [player] with position [pos] and lives [lives] decrements lives by exactly
+    [1], or decrementing lives does nothing if [lives] is already [0]. *)
+let make_decrement_lives_test player pos lives _ =
+  let after = max 0 (Player.lives player - 1) in
   Player.decrement_lives player;
   Player.lives player = after
 
 (** [decrement_lives_tests] test that the invulnerability are accurate. *)
 let decrement_lives_tests =
-  random_player_test "decrementing lives test" make_decrement_lives_test
+  random_player_test "decrementing lives test" (0, 0) make_decrement_lives_test
 
-(** [make_decrement_invulnerability_timer_test ((x, y), lives)] tests that a
-    player with position [(x, y)] and lives [lives] decrements by exactly one. *)
-let make_decrement_invulnerability_timer_test ((x, y), lives) =
-  let pos = Point.of_pair (x, y) in
-  let player = Player.init pos lives in
-  let after = Player.invul_time player - 1 in
+(** [make_decrement_invulnerability_test player pos lives decs] tests that a
+    player [player] with position [pos], lives [lives], and an invulnerability
+    timer that started at the max and was already decremented [decs] times will
+    decrement by exactly [1], or by nothing if the timer is alread [0]. *)
+let make_decrement_invulnerability_test player _ _ decs =
+  Player.make_invulnerable player;
+  for x = 1 to decs do
+    Player.dec_invul_time player
+  done;
+  let after = max 0 (Player.invul_time player - 1) in
   Player.dec_invul_time player;
   Player.invul_time player = after
 
-(** [decrement_lives_tests] test that the invulnerability are accurate. *)
+(** [decrement_invulnerability_tests] test that decreasing the invulnerability
+    timer decreases it by exactly 1, or does nothing if the timer is already 0. *)
 let decrement_invulnerability_tests =
-  random_player_test "decrementing invulnerability timer test"
-    make_decrement_invulnerability_timer_test
+  random_player_test "decrement invulnerability test" (0, 11)
+    make_decrement_invulnerability_test
 
-(** [make_set_lives_test ((x, y), lives)] tests that a player with position
-    [(x, y)] and lives [lives] decrements by exactly one. *)
-let make_set_lives_test ((x, y), lives) =
-  let pos = Point.of_pair (x, y) in
-  let player = Player.init pos lives in
-  let lives = 10 in
-  Player.set_lives player 10;
-  Player.lives player = lives
+(** [make_set_lives_test player pos lives new_lives] tests that a player
+    [player] with position [pos] and lives [lives] has [new_lives] lives after
+    setting their lives to that value. *)
+let make_set_lives_test player pos lives new_lives =
+  Player.set_lives player new_lives;
+  Player.lives player = new_lives
 
 (** [set_lives_tests] test that the invulnerability are accurate. *)
 let set_lives_tests =
-  random_player_test "setting new lives for player test" make_set_lives_test
+  random_player_test "setting new lives for player test" (0, 10)
+    make_set_lives_test
 
-let decrement_invulnerability_times_tests =
-  random_player_test "decrementing invulnerability timer test"
-    make_decrement_invulnerability_timer_test
+(** [player_coin_test player pos lives rand] tests that a player with position
+    [pos] and lives [lives] starts with [0] coins. *)
+let make_player_coin_test player _ _ _ = Player.coins player = 0
 
-(** [make_player_test ((x, y), lives)] tests that a player with position
-    [(x, y)] and lives [lives] decrements by exactly one. *)
-let make_player_test ((x, y), lives) =
-  let pos = Point.of_pair (x, y) in
-  let player = Player.init pos lives in
+(** [player_coin_initialization_tests] test that players start with [0] coins. *)
+let player_coin_initialization_tests =
+  random_player_test "player starting coins test" (0, 0) make_player_coin_test
+
+(** [make_inc_coins_test player pos lives coins] tests that a new player
+    [player] with position [pos] and lives [lives] has [coins] coins after
+    incrementing their coins by that value. *)
+let make_inc_coins_test player _ _ coins =
+  Player.inc_coins player coins;
+  Player.coins player = coins
+
+(** [inc_coins_tests] test that incrementing a player's coins increases their
+    coins by that amount. *)
+let inc_coins_tests =
+  random_player_test "coin inc test" (0, 100) make_inc_coins_test
+
+(** [make_reset_player_coins_test player pos lives coins] tests that a player
+    [player] with position [pos] lives [lives], and [coins] coins has [0] coins
+    after resetting their coins. *)
+let make_reset_player_coins_test player _ _ coins =
+  Player.inc_coins player coins;
+  Player.reset_coins player;
   Player.coins player = 0
 
-(** [set_lives_tests] test that the invulnerability are accurate. *)
-let player_coin_initialization_tests =
-  random_player_test "coin initialization" make_player_test
-(* ===== END OF INVULNERABILITY/LIVES TESTS ===== *)
+(** [reset_player_coins_tests] test that a player has [0] coins after resetting
+    their coins. *)
+let reset_player_coins_tests =
+  random_player_test "reset player coins test" (0, 100)
+    make_reset_player_coins_test
+
+(* ===== END OF PLAYER INVULNERABILITY/LIVES/COINS TESTS ===== *)
 
 (* ===== POWERUPS TESTS ===== *)
-(** [random_powerup_test species_str f] is a qcheck test with species_str [species_str] that tests [f]
-    on 1000 random powerups and their respective species. *)
-let random_powerup_test name=
+
+(** [random_powerup_test species_str f] is a qcheck test with species_str
+    [species_str] that tests [f] on 1000 random powerups and their respective
+    species. *)
+let random_powerup_test name =
   QCheck2.Test.make ~count:1000 ~name
     ~print:QCheck.Print.(pair int int)
-    QCheck2.Gen.((pair (int_bound 40) (int_bound 100)))
+    QCheck2.Gen.(pair (int_bound 40) (int_bound 100))
 
 (** [make_powerup_slow_enemies_test ((x, y))] tests that a powerup with position
     [(x, y)] and is correctly identified as slow_enemies powerup. *)
-let make_powerup_slow_enemies_test ((x, y)) =
+let make_powerup_slow_enemies_test (x, y) =
   let pos = Point.of_pair (x, y) in
   let powerup = Powerup.init pos "slow_enemies" in
-  Powerup.species powerup ="Slow_enemies"
+  Powerup.species powerup = "Slow_enemies"
 
-(**[powerup_initialization_slow_enemies_test] tests whether the initialization for slow_enemies
-is accurate*)
-let powerup_initialization_slow_enemies_test = 
+(** [powerup_initialization_slow_enemies_test] tests whether the initialization
+    for slow_enemies is accurate. *)
+let powerup_initialization_slow_enemies_test =
   random_powerup_test "slow enemies test" make_powerup_slow_enemies_test
 
 (** [make_powerup_double_coins_test ((x, y))] tests that a powerup with position
     [(x, y)] and is correctly identified as double_coins powerup. *)
-let make_powerup_double_coins_test ((x, y)) =
+let make_powerup_double_coins_test (x, y) =
   let pos = Point.of_pair (x, y) in
   let powerup = Powerup.init pos "double_coins" in
-  Powerup.species powerup ="Double_coins"
+  Powerup.species powerup = "Double_coins"
 
-(**[powerup_initialization_double_coins_test] tests whether the initialization for double jump
-is accurate*)
-let powerup_initialization_double_coins_test = 
+(** [powerup_initialization_double_coins_test] tests whether the initialization
+    for double jump is accurate. *)
+let powerup_initialization_double_coins_test =
   random_powerup_test "double coins test" make_powerup_double_coins_test
 
 (** [make_powerup_double_jump_test ((x, y))] tests that a powerup with position
     [(x, y)] and is correctly identified as double jump powerup. *)
-let make_powerup_double_jump_test ((x, y)) =
+let make_powerup_double_jump_test (x, y) =
   let pos = Point.of_pair (x, y) in
   let powerup = Powerup.init pos "double_jump" in
-  Powerup.species powerup ="Double_jump"
-(**[powerup_initialization_double_jump_test] tests whether the initialization for double jump
-is accurate*)
-let powerup_initialization_double_jump_test = 
+  Powerup.species powerup = "Double_jump"
+
+(**[powerup_initialization_double_jump_test] tests whether the initialization
+   for double jump is accurate*)
+let powerup_initialization_double_jump_test =
   random_powerup_test "double jump test" make_powerup_double_jump_test
 
 (** [make_powerup_double_jump_test ((x, y))] tests that a powerup with position
-    [(x, y)] and is correctly identified as an invalid powerup and will throw
-    an error or failure response. *)
-let make_powerup_invalid_test ((x, y)) =
+    [(x, y)] and is correctly identified as an invalid powerup and will throw an
+    error or failure response. *)
+let make_powerup_invalid_test (x, y) =
   let pos = Point.of_pair (x, y) in
-  try 
-  let _ = Powerup.init pos "invalid" in false
+  try
+    let _ = Powerup.init pos "invalid" in
+    false
   with
   | Failure _ -> true
   | _ -> false
-(**[powerup_initialization_invalid_test] tests whether the initialization for invalidity
-is accurate*)
-let powerup_initialization_invalid_test = 
+
+(** [powerup_initialization_invalid_test] tests whether the initialization for
+    invalidity is accurate. *)
+let powerup_initialization_invalid_test =
   random_powerup_test "invalid test" make_powerup_invalid_test
 
-(** [make_stringrep_slow_enemies_test ((x, y))] tests that a powerup with position
-    [(x, y)] and is correctly identified as slow_enemies stringrep "S". *)
-let make_stringrep_slow_enemies_test ((x, y)) =
+(** [make_stringrep_slow_enemies_test ((x, y))] tests that a powerup with
+    position [(x, y)] and is correctly identified as slow_enemies stringrep "S". *)
+let make_stringrep_slow_enemies_test (x, y) =
   let pos = Point.of_pair (x, y) in
   let powerup = Powerup.init pos "slow_enemies" in
-  Powerup.string_rep powerup ="S"
+  Powerup.string_rep powerup = "S"
 
-(**[powerup_stringrep_slow_enemies_test] tests whether the initialization for slow_enemies stringrep
-is accurate*)
-let powerup_stringrep_slow_enemies_test = 
-  random_powerup_test "slow enemies stringrep test" make_stringrep_slow_enemies_test
+(** [powerup_stringrep_slow_enemies_test] tests whether the initialization for
+    slow_enemies stringrep is accurate. *)
+let powerup_stringrep_slow_enemies_test =
+  random_powerup_test "slow enemies stringrep test"
+    make_stringrep_slow_enemies_test
 
-(** [make_stringrep_double_coins_test ((x, y))] tests that a powerup with position
-    [(x, y)] and is correctly identified as double_coins stringrep "C". *)
-let make_stringrep_double_coins_test ((x, y)) =
+(** [make_stringrep_double_coins_test ((x, y))] tests that a powerup with
+    position [(x, y)] and is correctly identified as double_coins stringrep "C". *)
+let make_stringrep_double_coins_test (x, y) =
   let pos = Point.of_pair (x, y) in
   let powerup = Powerup.init pos "double_coins" in
   Powerup.string_rep powerup = "C"
 
-(**[powerup_stringrep_double_coins_test] tests whether the initialization for double coins stringrep
-is accurate*)
-let powerup_stringrep_double_coins_test = 
-  random_powerup_test "double coins stringrep test" make_stringrep_double_coins_test
+(** [powerup_stringrep_double_coins_test] tests whether the initialization for
+    double coins stringrep is accurate. *)
+let powerup_stringrep_double_coins_test =
+  random_powerup_test "double coins stringrep test"
+    make_stringrep_double_coins_test
 
-(** [make_stringrep_double_coins_test ((x, y))] tests that a powerup with position
-    [(x, y)] and is correctly identified as double_jump stringrep "J". *)
-let make_stringrep_double_jump_test ((x, y)) =
+(** [make_stringrep_double_coins_test ((x, y))] tests that a powerup with
+    position [(x, y)] and is correctly identified as double_jump stringrep "J". *)
+let make_stringrep_double_jump_test (x, y) =
   let pos = Point.of_pair (x, y) in
   let powerup = Powerup.init pos "double_jump" in
   Powerup.string_rep powerup = "J"
 
-(**[powerup_stringrep_double_coins_test] tests whether the initialization for double jump stringrep
-is accurate*)
-let powerup_stringrep_double_jump_test = 
-  random_powerup_test "double coins stringrep test" make_stringrep_double_jump_test
+(** [powerup_stringrep_double_coins_test] tests whether the initialization for
+    double jump stringrep is accurate. *)
+let powerup_stringrep_double_jump_test =
+  random_powerup_test "double coins stringrep test"
+    make_stringrep_double_jump_test
 
 (** [make_stringrep_coin_test ((x, y))] tests that a powerup with position
     [(x, y)] and is correctly identified as a coin and the coins value. *)
@@ -918,14 +945,15 @@ let make_stringrep_coin_test ((x, y), value) =
   let powerup = Powerup.init pos ~value "coin" in
   Powerup.string_rep powerup = string_of_int value
 
-(**[powerup_stringrep_coin_test] tests whether the initialization for a regular coin stringrep
-is accurate*)
-let powerup_stringrep_coin_test = 
+(** [powerup_stringrep_coin_test] tests whether the initialization for a regular
+    coin stringrep is accurate. *)
+let powerup_stringrep_coin_test =
   random_coin_test "regular coin stringrep test" make_stringrep_coin_test
-
 
 (* ===== END OF POWERUPS TESTS ===== *)
 
+(** [list_tests] is all tests on the list generating functions of the Level
+    module. *)
 let list_tests =
   (* blocks & enemies list of [empty] are both [[]] *)
   get_test [] []
@@ -952,6 +980,7 @@ let list_tests =
          (Enemy.init obj_b)); *)
     ]
 
+(** [level_gen_tests] is all tests for the level generator. *)
 let level_gen_tests =
   [
     level_gen_test (empty ()) "../data/test/empty.csv";
@@ -966,59 +995,78 @@ let level_gen_tests =
       "../data/test/2b2e.csv";
   ]
 
+(** [physics_tests] is all tests for the physics of the player. *)
 let physics_tests =
   [ end_momentum_test ] @ stationary_tests @ max_jump_tests @ jump_lim_tests
 
+(** [physics_qcheck_tests] is all qcheck tests for the physics of the player. *)
+let physics_qcheck_tests =
+  [ fall_tests; box_tests; fall_jump_tests; no_jump_tests ]
+
+(** [coin_qcheck_tests] is all qcheck tests for the Coin module. *)
+let coin_qcheck_tests =
+  [
+    coin_string_tests;
+    coin_pos_tests;
+    coin_value_tests;
+    collect_tests;
+    no_collect_tests;
+    reset_coin_tests;
+  ]
+
+(** [input_tests] is all tests for the Input module. *)
 let input_tests = single_input_tests @ double_input_tests @ triple_input_tests
 
+(** [input_qcheck_tests] is all qcheck tests for the Input module. *)
+let input_qcheck_tests =
+  [
+    reset_num_tests;
+    is_num_tests;
+    not_switch_tests;
+    max_num_tests;
+    min_num_tests;
+  ]
+
+(** [settings_tests] is all tests for the Setting module. *)
 let settings_tests =
   [ expect_num_test; expect_switch_test ]
   @ reset_switch_tests @ is_switch_tests @ not_num_tests
 
+(** [enemy_tests] is all tests for the Enemy module. *)
 let enemy_tests = enemy_to_string_tests @ enemy_string_rep_tests @ dir_tests
 
+(** [qcheck_tests] is all the qcheck tests converted to OUnit tests. *)
 let qcheck_tests =
   QCheck_runner.to_ounit2_test_list
-    [
-      fall_tests;
-      box_tests;
-      fall_jump_tests;
-      no_jump_tests;
-      coin_string_tests;
-      coin_pos_tests;
-      coin_value_tests;
-      collect_tests;
-      no_collect_tests;
-      reset_coin_tests;
-      reset_num_tests;
-      is_num_tests;
-      not_switch_tests;
-      max_num_tests;
-      min_num_tests;
-      stomp_tests;
-      player_coin_initialization_tests;
-      invulnerability_tests;
-      decrement_invulnerability_tests;
-      decrement_lives_tests;
-      set_lives_tests;
-      decrement_invulnerability_times_tests;
-      powerup_initialization_slow_enemies_test;
-      powerup_initialization_double_coins_test;
-      powerup_initialization_double_jump_test;
-      powerup_initialization_invalid_test;
-      powerup_stringrep_slow_enemies_test;
-      powerup_stringrep_double_coins_test;
-      powerup_stringrep_double_jump_test;
-      powerup_stringrep_coin_test;
-      non_cannon_shooting_test;
-      cannon_shooting_test;
-      update_projectile_test;
-      update_player_test;
-    ]
+    ([
+       stomp_tests;
+       invulnerability_tests;
+       decrement_invulnerability_tests;
+       decrement_lives_tests;
+       set_lives_tests;
+       reset_player_coins_tests;
+       inc_coins_tests;
+       player_coin_initialization_tests;
+       powerup_initialization_slow_enemies_test;
+       powerup_initialization_double_coins_test;
+       powerup_initialization_double_jump_test;
+       powerup_initialization_invalid_test;
+       powerup_stringrep_slow_enemies_test;
+       powerup_stringrep_double_coins_test;
+       powerup_stringrep_double_jump_test;
+       powerup_stringrep_coin_test;
+       non_cannon_shooting_test;
+       cannon_shooting_test;
+       update_projectile_test;
+       update_player_test;
+     ]
+    @ physics_qcheck_tests @ coin_qcheck_tests @ input_qcheck_tests)
 
+(** [tests] is all tests in the test suite to be run. *)
 let tests =
   "test suite"
   >::: list_tests @ level_gen_tests @ physics_tests @ input_tests @ qcheck_tests
        @ settings_tests @ enemy_tests
 
+(* Run tests *)
 let _ = run_test_tt_main tests
