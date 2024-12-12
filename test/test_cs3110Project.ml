@@ -723,6 +723,8 @@ let dir_tests =
     dir_test (1, Enemy.init_frog (Point.init 7 8));
   ]
 
+(**[cannon_shooting_test] tests whether a cannon accurately shoots
+when the enemy is correct and is a cannon*)
 let cannon_shooting_test =
   let name = "Cannon shoots test" in
   QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
@@ -736,6 +738,8 @@ let cannon_shooting_test =
       in
       shooting_count > 0)
 
+(**[non_cannon_shooting_test] tests whether an enemy that is not a cannon
+will not ever shoot*)
 let non_cannon_shooting_test =
   let name = "Non-Cannon never shoots test" in
   QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
@@ -743,6 +747,8 @@ let non_cannon_shooting_test =
       let bat = Enemy.init_bat (Point.init 1 1) in
       (not (Enemy.is_shooting goomba)) && not (Enemy.is_shooting bat))
 
+(**[update_projectile_test] tests whether a projectile will die when
+it reaches above the projectile life the boolean will change*)
 let update_projectile_test =
   let name = "Projectile dies correctly when there is no collision" in
   QCheck2.Test.make ~count:100 ~name QCheck2.Gen.unit (fun () ->
@@ -758,7 +764,8 @@ let update_projectile_test =
       let last_frame, last_result = List.nth results (40 + 1) in
       let life_frame, life_result = List.nth results 35 in
       last_frame = 41 && last_result = true && life_result = false)
-
+(**[update_player_test] tests whether the invulnerability and decrement
+lives work correctly for updating the player when a collision exists*)
 let update_player_test =
   let name = "Player lives and invulnerability test in update" in
   QCheck2.Test.make ~count:100 ~name QCheck2.Gen.unit (fun () ->
