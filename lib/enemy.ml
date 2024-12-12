@@ -36,7 +36,7 @@ type t = {
 let move_time = function
   | Goomba | Bat -> 8
   | Cannon -> 20
-  | Frog -> 7
+  | Frog -> 15
   | Projectile -> 4
 
 (** [shoot_frequency] is how often enemies that shoot projectiles should shoot. *)
@@ -164,7 +164,7 @@ let update_frog enemy level_width is_collision player_pos =
 
   (* Gravity check: if no block under frog, move it down *)
   let fell =
-    enemy.move_counter mod 3 = 0 && try_vertical_move enemy is_collision 1
+    enemy.move_counter mod 4 = 0 && try_vertical_move enemy is_collision 1
   in
 
   (* Only jump if on ground *)
