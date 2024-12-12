@@ -116,6 +116,9 @@ let update_player player lvl input =
   | Input.Left -> move player (-1) 0 lvl
   | Input.Right -> move player 1 0 lvl
   | _ -> ());
+  if Player.coins player >= 2 then (
+    Player.increment_lives player;
+    Player.reset_coins player);
   if Player.is_invulnerable player then Player.dec_invul_time player
   else if is_enemy lvl player_pos || Point.y player_pos = lvl.height then (
     Player.decrement_lives player;
