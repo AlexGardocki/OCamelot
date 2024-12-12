@@ -492,7 +492,9 @@ let edit_lvl cursor_pos tool =
       | 3 -> Level.add_enemy !editor_lvl (Enemy.init_bat cursor_pos)
       | 4 -> Level.add_enemy !editor_lvl (Enemy.init_cannon cursor_pos)
       | 5 -> Level.add_enemy !editor_lvl (Enemy.init_frog cursor_pos)
-      | 6 -> Level.add_powerup !editor_lvl (Powerup.init cursor_pos "Coin")
+      | 6 ->
+          Level.add_powerup !editor_lvl
+            (Powerup.init cursor_pos ~value:1 "Coin")
       | _ ->
           (* Delete button: deletion should have already occurred *)
           !editor_lvl)
@@ -515,8 +517,8 @@ let print_narrator text =
 
 (* ===== GAMEPLAY ===== *)
 
-(** [cur_lvl] is the level that is currently loaded. *)
-let cur_lvl = ref (Level.init "data/test.csv")
+(** [cur_level] is the level that is currently loaded. *)
+let cur_level = ref (Level.init "data/levels/level1.csv")
 
 (** [player] is the current player. *)
 let player = Player.init (Point.init 1 1) (Settings.value default_lives)
@@ -524,7 +526,7 @@ let player = Player.init (Point.init 1 1) (Settings.value default_lives)
 (** [reset_game ()] resets the level back to the starting level and resets
     player attributes like their position and number of lives. *)
 let reset_game () =
-  cur_lvl := Level.init "data/test.csv";
+  cur_level := Level.init "data/levels/level1.csv";
   Player.set_lives player (Settings.value default_lives);
   Player.set_pos player (Point.init 1 1)
 
@@ -614,9 +616,9 @@ and levels_screen cursor_x cursor_y =
         reset_game ();
         (* Only level 1 is currently implemented *)
         if level_num = 1 then
-          cur_lvl :=
+          cur_level :=
             Level.init (Printf.sprintf "data/levels/level%i.csv" level_num)
-        else if cursor_y = levels_screen_rows then cur_lvl := !editor_lvl;
+        else if cursor_y = levels_screen_rows then cur_level := !editor_lvl;
         game_loop ()
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->
@@ -755,7 +757,7 @@ and game_loop () =
   let input = get_input frame_time in
 
   let* () = frame_pause in
-  Display.draw_level !cur_lvl player window_width window_height;
+  Display.draw_level !cur_level player window_width window_height;
   (* Print extras if developer mode is on *)
   if Settings.is_on dev_mode then print_dev_info ();
   frames := (1 + !frames) mod fps;
@@ -766,8 +768,8 @@ and game_loop () =
   | Back -> menu 0
   | x ->
       let start_lives = Player.lives player in
-      Level.update_player player !cur_lvl x;
-      Level.update_enemies !cur_lvl player;
+      Level.update_player player !cur_level x;
+      Level.update_enemies !cur_level player;
       if Player.lives player <= 0 then
         (* Print game over screen if the player has reached 0 lives *)
         game_over ()

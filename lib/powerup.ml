@@ -15,7 +15,7 @@ type t = {
 
 (** RI: Both the x-coordinate and y-coordinate of [p] must be non-negative. *)
 
-let init pos ?(value = 0) species_str =
+let init pos ?(value = 1) species_str =
   {
     pos;
     species =
@@ -52,11 +52,13 @@ let to_string powerup =
   | _ -> ""
 
 let string_rep t =
-  match t.species with
-  | Coin v -> string_of_int v
-  | Slow_enemies -> "S"
-  | Double_coins -> "C"
-  | Double_jump -> "J"
+  if !(t.collected) then " "
+  else
+    match t.species with
+    | Coin v -> string_of_int v
+    | Slow_enemies -> "S"
+    | Double_coins -> "C"
+    | Double_jump -> "J"
 
 let collect powerup =
   if not !(powerup.collected) then (

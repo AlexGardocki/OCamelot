@@ -69,6 +69,10 @@ val is_enemy : t -> Point.t -> bool
 (** [is_enemy lvl p] returns [true] if there is an enemy at position [p] in
     [lvl]. *)
 
+val is_powerup : t -> Point.t -> bool
+(** [is_powerup lvl p] is [true] if there is a powerup or coin in [lvl] at [p].
+    Otherwise, it is [false]. *)
+
 val is_collision : t -> Point.t -> bool
 (** [is_collision lvl p] is [true] if there is a block or enemy in [lvl] at
     point [p]. Otherwise, it is [false]. *)
@@ -89,6 +93,10 @@ val clear_pos : t -> Point.t -> t
 val enemy_at : Point.t -> t -> Enemy.t
 (** [enemy_at pos lvl] returns the enemy from [lvl] at position [pos]. Raises
     [Failure "Not Found"] if enemy is non-existent. *)
+
+val powerup_at : Point.t -> t -> Powerup.t
+(** [powerup_at pos lvl] returns the powerup from [lvl] at position [pos].
+    Raises [Failure "Not Found"] if powerup is non-existent. *)
 
 val update_player : Player.t -> t -> Input.input -> unit
 (** [update_player pos lvl input] updates [player] in [lvl] based on the actions
