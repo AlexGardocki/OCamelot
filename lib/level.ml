@@ -85,7 +85,7 @@ let move player dx dy lvl =
   let new_pos =
     Point.bound
       (Point.translate (Player.pos player) dx dy)
-      (0, width lvl - 1)
+      (0, width lvl)
       (0, height lvl)
   in
   if not (is_block lvl new_pos) then Player.set_pos player new_pos

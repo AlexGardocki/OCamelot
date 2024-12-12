@@ -402,22 +402,30 @@ let level_complete_msg =
   ]
 
 (** [print_level_complete] prints the game over screen. *)
-let print_level_complete () =
+let print_level_complete cursor =
   let open ANSITerminal in
   erase Screen;
   print_newline ();
-  List.iter
-    (fun line ->
-      spaces ((terminal_width () / 2) - 28);
+  List.iteri
+    (fun i line ->
+      spaces
+        (if i <= 4 then (terminal_width () - 36) / 2
+         else (terminal_width () - 52) / 2);
       printf [ Reset; green; on_blue ] "%s" line;
       print_newline ())
     level_complete_msg;
-  new_lines 14;
-  spaces ((terminal_width () / 2) - 27);
-  print_string [ white ]
-    "Press `B` to return to main menu, or press `Q` to quit";
   new_lines 4;
+  spaces ((terminal_width () - 13) / 2);
+  print_button (cursor = 0) "Next Level";
+  new_lines 3;
+  spaces ((terminal_width () - 9) / 2);
+  print_button (cursor = 1) "Replay";
+  new_lines ((terminal_height () - 22) / 2);
+  spaces ((terminal_width () - 7) / 2);
+  print_back (cursor = 2);
+  new_lines 2;
   flush stdout
+
 (* ===== END OF LEVEL COMPLETE SCREEN ===== *)
 
 (* ===== LEVELS SCREEN ===== *)
@@ -570,6 +578,7 @@ let player = Player.init (Point.init 1 1) (Settings.value default_lives)
 let reset_game () =
   cur_level := Level.init "data/levels/level1.csv";
   Player.set_lives player (Settings.value default_lives);
+  Player.reset_coins player;
   Player.set_pos player (Point.init 1 1)
 
 (** [print_dev_info ()] prints extra information for developers. *)
@@ -761,7 +770,7 @@ and levels_screen cursor_x cursor_y =
         reset_game ();
         if cursor_y = levels_screen_rows then (
           cur_level := !editor_lvl;
-          game_loop ())
+          game_loop (-1))
         else
           (* Only levels 1 and 2 are currently implemented *)
           match level_num with
@@ -771,8 +780,8 @@ and levels_screen cursor_x cursor_y =
               let* () =
                 narrator (Printf.sprintf "data/narrator/level%i.txt" level_num)
               in
-              game_loop ()
-          | _ -> game_loop ())
+              game_loop level_num
+          | _ -> game_loop level_num)
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->
       levels_screen cursor_x (min (cursor_y + 1) (levels_screen_rows + 2))
@@ -879,13 +888,38 @@ and game_over () =
   | 'q' | 'Q' -> quit ()
   | _ -> game_over ()
 
-and level_complete () =
-  print_level_complete ();
+and level_complete cursor level_num =
+  print_level_complete cursor;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
-  | 'b' | 'B' -> menu 0
+  | '\n' | ' ' -> (
+      Player.set_pos player (Point.init 1 1);
+      match cursor with
+      | 0 ->
+          if level_num = -1 then levels_screen 0 levels_screen_rows
+          else (
+            cur_level :=
+              Level.init
+                (Printf.sprintf "data/levels/level%i.csv" (level_num + 1));
+            let* () =
+              narrator
+                (Printf.sprintf "data/narrator/level%i.txt" (level_num + 1))
+            in
+            game_loop (level_num + 1))
+      | 1 ->
+          cur_level :=
+            Level.init (Printf.sprintf "data/levels/level%i.csv" level_num);
+          let* () =
+            narrator (Printf.sprintf "data/narrator/level%i.txt" level_num)
+          in
+          game_loop (-1)
+      | _ -> menu 0)
+  | 's' | 'S' | 'B' -> level_complete ((cursor + 1) mod 3) level_num
+  | 'w' | 'W' | 'A' ->
+      level_complete (if cursor - 1 < 0 then 2 else cursor - 1) level_num
+  | 'b' -> menu 0
   | 'q' | 'Q' -> quit ()
-  | _ -> level_complete ()
+  | _ -> level_complete cursor level_num
 
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
@@ -898,7 +932,7 @@ and menu cursor =
       | 0 ->
           reset_game ();
           let* () = narrator "data/narrator/level1.txt" in
-          game_loop ()
+          game_loop 1
       | 1 -> levels_screen 0 0
       | 2 -> settings 0 0
       | 3 -> info 0 0 0
@@ -911,8 +945,10 @@ and menu cursor =
       menu (if cursor - 1 < 0 then List.length menu_items - 1 else cursor - 1)
   | _ -> menu cursor
 
-(** [game_loop ()] steps forward the main game loop that occurs every frame. *)
-and game_loop () =
+(** [game_loop level_num] steps forward the main game loop that occurs every
+    frame. [level_num] tracks the level that is currently loaded. It is [-1] if
+    the level should not be revisited. *)
+and game_loop level_num =
   (* Waiting to draw next frame *)
   let frame_pause = Lwt_unix.sleep frame_time in
   let input = get_input frame_time in
@@ -934,8 +970,10 @@ and game_loop () =
       let start_lives = Player.lives player in
       Level.update_player player !cur_level x;
       Level.update_enemies !cur_level player;
-      if Point.x (Player.pos player) = Level.width !cur_level - 1 then
-        level_complete ()
+      if Point.x (Player.pos player) = Level.width !cur_level then
+        if level_num = -1 || level_num >= 6 then
+          levels_screen 0 levels_screen_cols
+        else level_complete 0 level_num
       else if Player.lives player <= 0 then
         (* Print game over screen if the player has reached 0 lives *)
         game_over ()
@@ -943,8 +981,8 @@ and game_loop () =
         let* () = Lwt_unix.sleep 1.0 in
         (* DO LIFE ANIMATION HERE *)
         Player.set_pos player (Point.init 1 1);
-        game_loop ())
-      else game_loop ()
+        game_loop level_num)
+      else game_loop level_num
 
 (* Run program *)
 let () =
