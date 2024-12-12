@@ -1,5 +1,6 @@
 type t
-(** stores the position and name of a block. *)
+(** [t] is the type of a block. It stores the block's position and other
+    characteristics. *)
 
 val init : Point.t -> string -> t
 (** [init pos name] is a block with position [pos] and name [name]. *)
