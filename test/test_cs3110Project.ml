@@ -148,8 +148,8 @@ let enemy_zero = Enemy.init (Point.init 0 0)
     (Goombas) in positions [ (0, 0); (0, 3); (0, 6); (0, 0); (3, 0); (6, 0) ]. *)
 let t_rc =
   lvl_of_lsts
-    [ (0, 0); (0, 2); (0, 4); (0, 6); (0, 0); (2, 0); (4, 0); (6, 0) ]
-    [ (0, 0); (0, 3); (0, 6); (0, 0); (3, 0); (6, 0) ]
+    [ (0, 0); (2, 0); (4, 0); (6, 0); (0, 2); (0, 4); (0, 6) ]
+    [ (3, 0); (5, 0); (0, 3); (0, 5) ]
 
 (* ===== END OF LIST TESTS ===== *)
 
@@ -664,6 +664,7 @@ let stomp_test (p, s) =
     | 0 -> Enemy.init_cannon pos
     | 1 -> Enemy.init pos
     | 2 -> Enemy.init_bat pos
+    | 3 -> Enemy.init_frog pos
     | _ -> Enemy.init pos
   in
   Enemy.update enemy 40 (Level.is_collision floor_lvl) player = false
@@ -672,7 +673,7 @@ let stomp_test (p, s) =
 let stomp_tests =
   QCheck2.Test.make ~count:1000 ~name:"enemy dies test"
     ~print:QCheck.Print.(pair (pair int int) int)
-    QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 10)) (int_bound 2))
+    QCheck2.Gen.(pair (pair (int_bound 40) (int_bound 10)) (int_bound 3))
     stomp_test
 
 (** [enemy_to_string_test (expected, enemy)] tests that converting [enemy] to a
@@ -1003,8 +1004,8 @@ let list_tests =
   (* [get_column t_rc 0] and [get_row t_rc 0] returns the points that are in
      column 0 and row 0 respectively. *)
   @ get_rc_test
-      ( [ (0, 0); (0, 2); (0, 3); (0, 4); (0, 6) ],
-        [ (0, 0); (2, 0); (3, 0); (4, 0); (6, 0) ] )
+      ( [ (0, 0); (0, 2); (0, 3); (0, 4); (0, 5); (0, 6) ],
+        [ (0, 0); (2, 0); (3, 0); (4, 0); (5, 0); (6, 0) ] )
       (t_rc, 0)
     (* [get_column t_rc 1] and [get_row t_rc 1] returns an empty list since
        [t_rc] does not contain any points in either column 1 and row 1. *)
@@ -1025,6 +1026,9 @@ let list_tests =
       to_csv_test
         (Csv.load "../data/test/test_all.csv")
         (init "../data/test/test_all.csv");
+      (Csv.save "../data/test/csv_test.csv" (to_csv t_rc);
+       "csv_test" >:: fun _ ->
+       assert_equal (init "../data/test/csv_test.csv") t_rc ~printer:to_string);
       (* [clear_pos t point] returns [t] if there is no blocks, enemies, or
          powerups at point [point]. *)
       clear_pos_test (empty ()) (empty (), (0, 0));
