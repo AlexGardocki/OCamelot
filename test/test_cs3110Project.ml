@@ -677,6 +677,22 @@ let dir_tests =
   ]
 
 
+let cannon_shooting_test =
+  let name = "Cannon shoots test" in
+  QCheck2.Test.make ~count:1000 ~name
+    QCheck2.Gen.unit
+    (fun () ->
+      Random.init 42;
+      let cannon = Enemy.init_cannon (Point.init 0 0) in
+      let shooting_results = 
+        List.init 100 (fun _ -> Enemy.is_shooting cannon) 
+      in
+      let shooting_count = 
+        List.length (List.filter (fun x -> x) shooting_results)
+      in
+      shooting_count > 0
+    )
+
 let non_cannon_shooting_test =
   let name = "Non-Cannon never shoots test" in
   QCheck2.Test.make ~count:1000 ~name
@@ -687,6 +703,7 @@ let non_cannon_shooting_test =
       not (Enemy.is_shooting goomba) && not (Enemy.is_shooting bat)
     )
 let shooting_tests = [
+  cannon_shooting_test;
   non_cannon_shooting_test;
 ]
 
@@ -960,6 +977,7 @@ let qcheck_tests =
       powerup_stringrep_double_jump_test;
       powerup_stringrep_coin_test;
       non_cannon_shooting_test;
+      cannon_shooting_test
     ]
 
 let tests =
