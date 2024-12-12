@@ -1,4 +1,5 @@
 0,,P Double_coins,E Cannon,,,B,,,E,,E frog
 5,,,P 5
 7,,,E Goomba,E Bat,,,P Slow_enemies
-24,B,P Double_jump
+9,B,P Double_jump,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B not_rendered
+20,B not_rendered

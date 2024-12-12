@@ -1039,7 +1039,7 @@ let level_gen_tests =
   let test_all = ref (empty ()) in
   List.iter
     (fun a -> test_all := add_block !test_all (Block.init (Point.of_pair a) ""))
-    [ (5, 0); (0, 24) ];
+    [ (5, 0); (0, 9) ];
   test_all :=
     add_enemy
       (add_enemy
@@ -1057,7 +1057,7 @@ let level_gen_tests =
       (1, 0, "Double_coins");
       (2, 5, "5");
       (6, 7, "Slow_enemies");
-      (1, 24, "Double_jump");
+      (1, 9, "Double_jump");
     ];
   [
     level_gen_test (empty ()) "../data/test/empty.csv";
