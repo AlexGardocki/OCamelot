@@ -1,5 +1,6 @@
 type t
-(** [t] is the type of a powerup. It stores the position and value. *)
+(** [t] is the type of a powerup. It stores the position, species, and value (if
+    any). *)
 
 val init : Point.t -> string -> t
 (** [init pos ?value species_str] is a powerup of species [species_str] with

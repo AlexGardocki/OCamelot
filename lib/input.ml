@@ -5,6 +5,8 @@ type input =
   | Quit
   | Back
   | None
+      (** [input] is the type of a player's keyboard input. It may be [Jump],
+          [Left], [Right], [Quit], [Back], or [None] if no input was given. *)
 
 let last = ref (None : input)
 

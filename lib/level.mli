@@ -13,12 +13,16 @@ val init : string -> t
 
     CSV formatting rules:
     - First column of any row must be the corresponding row number (this allows
-      the user to skip over any row without any blocks or enemies);
-    - Entries of blocks and enemies must start with 'B' and 'E' respectively
-      (any entry starting with any other char is ignored);
-    - If <name> is the name of a block or an enemy, enter "B <name>" or "E
-      <name>";
-    - If no name is supplied, the name is "";
+      the user to skip over any row without any blocks or enemies)
+    - Entries of blocks, enemies, or powerups must start with ['B'], ['E'], or
+      ['P'] respectively (any entry starting with any other char is ignored)
+
+    - For specifying attributes, the format is:
+    - "B <name>" for blocks; if no name is supplied, the name is ""
+    - "E <species>" for enemies; if no species is supplied, it is a goomba
+    - "P <species>" for powerups; the species must be specified
+    - If no name is supplied, the name is ""
+
     - The name of any block or enemy must not contain ',', or leading or
       trailing whitespaces.
     - (Optional) The level dimensions can be specified in the first row: the
@@ -26,7 +30,7 @@ val init : string -> t
       should be the width and height of the level respectively. If the first
       column of the first row is any other character, the first row will be read
       as a normal row containing blocks and enemies; the width and height of the
-      level will be defaulted to 40 by 10.
+      level will be defaulted to 50 by 10.
 
     Throws [Failure "int_of_string"] if the first column of any row is not an
     int. *)
