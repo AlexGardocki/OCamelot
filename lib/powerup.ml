@@ -22,7 +22,7 @@ let init pos species_str =
       (try Coin (int_of_string species_str)
        with _ -> (
          match String.lowercase_ascii species_str with
-         | "coin" -> Coin 0
+         | "coin" -> Coin 1
          | "slow_enemies" -> Slow_enemies
          | "double_coins" -> Double_coins
          | "double_jump" -> Double_jump
@@ -48,11 +48,13 @@ let to_string powerup =
   "pos: " ^ Point.to_string powerup.pos ^ "; species: " ^ species powerup
 
 let string_rep t =
-  match t.species with
-  | Coin v -> string_of_int v
-  | Slow_enemies -> "S"
-  | Double_coins -> "C"
-  | Double_jump -> "J"
+  if !(t.collected) then " "
+  else
+    match t.species with
+    | Coin v -> string_of_int v
+    | Slow_enemies -> "S"
+    | Double_coins -> "C"
+    | Double_jump -> "J"
 
 let collect powerup =
   if not !(powerup.collected) then (
