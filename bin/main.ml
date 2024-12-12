@@ -381,6 +381,45 @@ let print_game_over () =
   flush stdout
 (* ===== END OF GAME OVER SCREEN ===== *)
 
+(* ===== LEVEL COMPLETE SCREEN ===== *)
+
+(** [level_complete_msg] is the stylized title used on the level complete
+    screen. Each element is a new line. *)
+let level_complete_msg =
+  [
+    " #     ####  #       #  ####  #     ";
+    " #     #      #     #   #     #     ";
+    " #     ####    #   #    ####  #     ";
+    " #     #        # #     #     #     ";
+    " ####  ####      #      ####  ##### ";
+    "";
+    "";
+    " ####  ####  #   #  #####  #     #####  #####  #### ";
+    " #     #  #  ## ##  #   #  #     #        #    #    ";
+    " #     #  #  # # #  #####  #     #####    #    #### ";
+    " #     #  #  #   #  #      #     #        #    #    ";
+    " ####  ####  #   #  #      ####  #####    #    #### ";
+  ]
+
+(** [print_level_complete] prints the game over screen. *)
+let print_level_complete () =
+  let open ANSITerminal in
+  erase Screen;
+  print_newline ();
+  List.iter
+    (fun line ->
+      spaces ((terminal_width () / 2) - 28);
+      printf [ Reset; green; on_blue ] "%s" line;
+      print_newline ())
+    level_complete_msg;
+  new_lines 14;
+  spaces ((terminal_width () / 2) - 27);
+  print_string [ white ]
+    "Press `B` to return to main menu, or press `Q` to quit";
+  new_lines 4;
+  flush stdout
+(* ===== END OF LEVEL COMPLETE SCREEN ===== *)
+
 (* ===== LEVELS SCREEN ===== *)
 
 (** [levels_screen_cols] is the number of columns of levels to display on the
@@ -840,6 +879,14 @@ and game_over () =
   | 'q' | 'Q' -> quit ()
   | _ -> game_over ()
 
+and level_complete () =
+  print_level_complete ();
+  let* key_stroke = Lwt_io.(read_char stdin) in
+  match key_stroke with
+  | 'b' | 'B' -> menu 0
+  | 'q' | 'Q' -> quit ()
+  | _ -> level_complete ()
+
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
 and menu cursor =
@@ -887,7 +934,9 @@ and game_loop () =
       let start_lives = Player.lives player in
       Level.update_player player !cur_level x;
       Level.update_enemies !cur_level player;
-      if Player.lives player <= 0 then
+      if Point.x (Player.pos player) = Level.width !cur_level - 1 then
+        level_complete ()
+      else if Player.lives player <= 0 then
         (* Print game over screen if the player has reached 0 lives *)
         game_over ()
       else if start_lives > Player.lives player then (
