@@ -59,17 +59,17 @@ let init_bat pos = init_with pos Bat
 let init_projectile pos dir =
   { pos; move_counter = 0; dir; species = Projectile }
 
+let species t =
+  match t.species with
+  | Goomba -> "Goomba"
+  | Bat -> "Bat"
+  | Cannon -> "Cannon"
+  | Projectile -> "Projectile"
+  | Frog -> "Frog"
+
 let to_string t =
   let pos_str = Printf.sprintf "%s" (Point.to_string t.pos) in
-  let species_str =
-    match t.species with
-    | Goomba -> "Goomba"
-    | Bat -> "Bat"
-    | Cannon -> "Cannon"
-    | Projectile -> "Projectile"
-    | Frog -> "Frog"
-  in
-  Printf.sprintf "Enemy (%s) at %s" species_str pos_str
+  Printf.sprintf "Enemy (%s) at %s" (species t) pos_str
 
 let string_rep t =
   match t.species with

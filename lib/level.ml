@@ -6,8 +6,7 @@ type t = {
   height : int;
 }
 (** AF: The record
-    [{blocks = [b1...bn]; enemies = [e1...ei]; powerups = [p1...pj]; width = w; height =
-   h}]
+    [{blocks = [b1...bn]; enemies = [e1...ei]; powerups = [p1...pj]; width = w; height = h}]
     represents a level containing the blocks [b1...bn], the enemies [e1...ei],
     and the powerups [p1...pj]. The level has a maximum x-coordinate of
     [width - 1], a maximum y-coordinate of [height - 1], and a minimum
@@ -33,9 +32,13 @@ let get_enemies_pos lvl =
 
 let get_powerups lvl = lvl.powerups
 
+let get_powerups_pos lvl =
+  List.map (fun (a : Powerup.t) -> Powerup.pos a) lvl.powerups
+
 (** [get_blocks_enemies_pos lvl] is a list of positions of both blocks and
     enemies in [lvl]. *)
-let get_blocks_enemies_pos lvl = get_blocks_pos lvl @ get_enemies_pos lvl
+let get_blocks_enemies_pos lvl =
+  get_blocks_pos lvl @ get_enemies_pos lvl @ get_powerups_pos lvl
 
 let get_column lvl x =
   List.filter
@@ -120,9 +123,9 @@ let update_player player lvl input =
   else if is_powerup lvl player_pos then
     let powerup = powerup_at player_pos lvl in
     if Powerup.collect powerup then
-      match Powerup.species powerup with
-      | "Coin" -> Player.inc_coins player (Powerup.value powerup)
-      | _ -> ()
+      match int_of_string_opt (Powerup.species powerup) with
+      | Some x -> Player.inc_coins player x
+      | None -> ()
 
 (** [remove_enemy lvl enemy] removes [enemy] from [lvl]. *)
 let remove_enemy lvl enemy =
@@ -176,13 +179,13 @@ let init path =
           (fun x c ->
             if String.trim c = "" then ()
             else
-              let name = String.sub c 1 (String.length c - 1) |> String.trim in
+              let name =
+                String.sub c 1 (String.length c - 1)
+                |> String.trim |> String.lowercase_ascii
+              in
               if String.starts_with ~prefix:"B" c then
                 acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
               else if String.starts_with ~prefix:"E" c then
-                let name =
-                  String.sub c 1 (String.length c - 1) |> String.trim
-                in
                 if name = "frog" then
                   acc := add_enemy !acc (Enemy.init_frog (Point.init x y))
                 else if name = "cannon" then
@@ -202,17 +205,26 @@ let to_string lvl =
   ^ f Block.to_string lvl.blocks
   ^ "\nEnemies:"
   ^ f Enemy.to_string lvl.enemies
+  ^ "\nPowerups:"
+  ^ f Powerup.to_string lvl.powerups
 
-let to_csv lvl path =
-  let acc = Array.init lvl.width (fun _ -> Array.make lvl.height "") in
-  let iter pos_func str =
+let to_csv lvl =
+  let max_x = ref 0 in
+  let max_y = ref 0 in
+  get_blocks_enemies_pos lvl |> List.map Point.to_pair
+  |> List.iteri (fun i (x, y) ->
+         if x + 1 > !max_x then max_x := x + 1;
+         if y + 1 > !max_y then max_y := y + 1);
+  let acc = Array.init !max_y (fun _ -> Array.make !max_x "") in
+  let iter pos_func str name_func =
     List.iter (fun b ->
         match pos_func b |> Point.to_pair with
-        | x, y -> acc.(x).(y) <- str)
+        | x, y -> acc.(y).(x) <- str ^ " " ^ name_func b)
   in
-  iter Block.pos "B" lvl.blocks;
-  iter Enemy.pos "E" lvl.enemies;
-  iter Powerup.pos "P" lvl.powerups;
-  Csv.save ("/level" ^ path)
-    ([ "d"; string_of_int lvl.width; string_of_int lvl.height ]
-    :: Array.to_list (Array.map Array.to_list acc))
+  iter Block.pos "B" (fun _ -> "") lvl.blocks;
+  iter Enemy.pos "E" Enemy.species lvl.enemies;
+  iter Powerup.pos "P" Powerup.species lvl.powerups;
+  (* Csv.save ("/level" ^ path) *)
+  [ "d"; string_of_int lvl.width; string_of_int lvl.height ]
+  :: Array.to_list
+       (Array.mapi (fun index a -> string_of_int index :: Array.to_list a) acc)

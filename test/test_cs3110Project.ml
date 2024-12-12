@@ -101,18 +101,51 @@ let get_rc_test expected input =
     tst get_column (fst points) "get_column"; tst get_row (snd points) "get_row";
   ]
 
+(** [is_collision_test expected input] is a test that tests [is_collision]. *)
 let is_collision_test expected input =
   make_test expected
     (is_collision (fst input)
        (Point.init (snd input |> fst) (snd input |> snd)))
     "is_collision" string_of_bool
 
-let to_string_test expected input =
-  make_test expected (to_string input) "to_string" Fun.id
+(** [clear_pos_test expected input] is a test that tests [clear_pos]. *)
+let clear_pos_test expected input =
+  make_test expected
+    (clear_pos (fst input) (snd input |> Point.of_pair))
+    "clear_pos" to_string
 
+(** [enemy_at_test expected input] is a test that tests [enemy_at]. *)
+let enemy_at_test expected input =
+  make_test expected
+    (enemy_at (fst input) (snd input))
+    "clear_pos" Enemy.to_string
+
+(** [to_csv_test expected input] is a test that tests [to_csv]. *)
+let to_csv_test expected input =
+  make_test expected (to_csv input) "to_csv"
+    (List.fold_left
+       (fun acc i ->
+         acc ^ "\n["
+         ^
+         let acc = ref "" in
+         List.iteri
+           (fun index j -> acc := !acc ^ (if index = 0 then "" else ",") ^ j)
+           i;
+         !acc ^ "]")
+       "")
+
+(** [obj_a] is a Point with position (0, 0). *)
 let obj_a = Point.init 0 0
+
+(** [obj_b] is a Point with position (1, 5). *)
 let obj_b = Point.init 1 5
 
+(** [enemy_zero] is an enemy (Goomba) at position (0, 0). *)
+let enemy_zero = Enemy.init (Point.init 0 0)
+
+(** [t_rc] is a Level object with blocks in positions
+    [(0, 0); (0, 2); (0, 4); (0, 6); (0, 0); (2, 0); (4, 0); (6, 0)] and enemies
+    (Goombas) in positions [ (0, 0); (0, 3); (0, 6); (0, 0); (3, 0); (6, 0) ]. *)
 let t_rc =
   lvl_of_lsts
     [ (0, 0); (0, 2); (0, 4); (0, 6); (0, 0); (2, 0); (4, 0); (6, 0) ]
@@ -122,6 +155,7 @@ let t_rc =
 
 (* ===== LEVEL_GEN TESTS ===== *)
 
+(** [level_gen_test expected input] is a test that tests [Level.init]. *)
 let level_gen_test expected path =
   make_test expected (Level.init path) "level_gen" to_string
 
@@ -540,8 +574,9 @@ let random_coin_test name =
 (** [coin_string_test ((x, y), value)] tests that a coin with position [(x, y)]
     and value [value] has the correct string representation. *)
 let coin_string_test ((x, y), value) =
-  Printf.sprintf "pos: (%i,%i); species: Coin; value: %i" x y value
-  = (Powerup.init (Point.of_pair (x, y)) ~value "Coin" |> Powerup.to_string)
+  Printf.sprintf "pos: (%i,%i); species: %i" x y value
+  = (Powerup.init (Point.of_pair (x, y)) (string_of_int value)
+    |> Powerup.to_string)
 
 (** [coin_string_tests] test that the string representations of coins are
     accurate. *)
@@ -551,7 +586,7 @@ let coin_string_tests = random_coin_test "coin string test" coin_string_test
     position [(x, y)] and value [value] is [(x, y)]. *)
 let coin_pos_test ((x, y), value) =
   let p = Point.of_pair (x, y) in
-  p = (Powerup.init p ~value "Coin" |> Powerup.pos)
+  p = (Powerup.init p (string_of_int value) |> Powerup.pos)
 
 (** [coin_pos_tests] test that the positions of coins are accurate. *)
 let coin_pos_tests = random_coin_test "coin position test" coin_pos_test
@@ -559,7 +594,8 @@ let coin_pos_tests = random_coin_test "coin position test" coin_pos_test
 (** [coin_value_test ((x, y), value)] tests that the value of a coin with
     position [(x, y)] and value [value] is [value]. *)
 let coin_value_test ((x, y), value) =
-  value = (Powerup.init (Point.of_pair (x, y)) ~value "Coin" |> Powerup.value)
+  value
+  = (Powerup.init (Point.of_pair (x, y)) (string_of_int value) |> Powerup.value)
 
 (** [coin_value_tests] test that the values of coins are accurate. *)
 let coin_value_tests = random_coin_test "coin value test" coin_value_test
@@ -567,7 +603,7 @@ let coin_value_tests = random_coin_test "coin value test" coin_value_test
 (** [collect_test ((x, y), value)] tests that a new coin with position [(x, y)]
     and value [value] can be collected. *)
 let collect_test ((x, y), value) =
-  Powerup.init (Point.of_pair (x, y)) ~value "Coin" |> Powerup.collect
+  Powerup.init (Point.of_pair (x, y)) (string_of_int value) |> Powerup.collect
 
 (** [collect_tests] test that new coins can be collected. *)
 let collect_tests = random_coin_test "coin collect test" collect_test
@@ -575,7 +611,7 @@ let collect_tests = random_coin_test "coin collect test" collect_test
 (** [no_collect_test ((x, y), value)] tests that a coin with position [(x, y)]
     and value [value] cannot be collected twice. *)
 let no_collect_test ((x, y), value) =
-  let c = Powerup.init (Point.of_pair (x, y)) ~value "Coin" in
+  let c = Powerup.init (Point.of_pair (x, y)) (string_of_int value) in
   ignore (Powerup.collect c);
   not (Powerup.collect c)
 
@@ -586,7 +622,7 @@ let no_collect_tests =
 (** [reset_coin_test ((x, y), value)] tests that a coin with position [(x, y)]
     and value [value] can be collected after being collected and reset. *)
 let reset_coin_test ((x, y), value) =
-  let c = Powerup.init (Point.of_pair (x, y)) ~value "Coin" in
+  let c = Powerup.init (Point.of_pair (x, y)) (string_of_int value) in
   ignore (Powerup.collect c);
   Powerup.reset c;
   Powerup.collect c
@@ -942,7 +978,7 @@ let powerup_stringrep_double_jump_test =
     [(x, y)] and is correctly identified as a coin and the coins value. *)
 let make_stringrep_coin_test ((x, y), value) =
   let pos = Point.of_pair (x, y) in
-  let powerup = Powerup.init pos ~value "coin" in
+  let powerup = Powerup.init pos (string_of_int value) in
   Powerup.string_rep powerup = string_of_int value
 
 (** [powerup_stringrep_coin_test] tests whether the initialization for a regular
@@ -964,35 +1000,68 @@ let list_tests =
   @ get_test [ obj_a ] [ obj_a ]
   (* same tests as above but with objects with two blocks/enemies *)
   @ get_test [ obj_b; obj_a ] [ obj_a; obj_b ]
+  (* [get_column t_rc 0] and [get_row t_rc 0] returns the points that are in
+     column 0 and row 0 respectively. *)
   @ get_rc_test
       ( [ (0, 0); (0, 2); (0, 3); (0, 4); (0, 6) ],
         [ (0, 0); (2, 0); (3, 0); (4, 0); (6, 0) ] )
       (t_rc, 0)
+    (* [get_column t_rc 1] and [get_row t_rc 1] returns an empty list since
+       [t_rc] does not contain any points in either column 1 and row 1. *)
   @ get_rc_test ([], []) (t_rc, 1)
+    (* [get_column t_rc 3] and [get_row t_rc 3] returns the points that are in
+       column 3 and row 3 respectively. *)
   @ get_rc_test ([ (3, 0) ], [ (0, 3) ]) (t_rc, 3)
   @ [
+      (* [is_collision t_rc point] is true if and only if [t_rc] contains a
+         block or an enemy at [point]. *)
       is_collision_test true (t_rc, (0, 0));
       is_collision_test false (t_rc, (1, 0));
       is_collision_test false (t_rc, (0, 1));
-      (* to_string_test "Blocks:\nEnemies:" (empty ()); to_string_test
-         "Blocks:\n\ pos:\n\ \ (0,0); name: obj_a\n\ Enemies:\n\ pos: (1,5);
-         name: obj_b" (add_enemy (add_block (empty ()) (Block.init obj_a ""))
-         (Enemy.init obj_b)); *)
+      (* An empty Level object should be converted to [[[ "d"; "40"; "10" ]]] *)
+      to_csv_test [ [ "d"; "50"; "10" ] ] (empty ());
+      (* [clear_pos t point] returns [t] if there is no blocks, enemies, or
+         powerups at point [point]. *)
+      clear_pos_test (empty ()) (empty (), (0, 0));
+      (* [clear_pos t point] returns [t] without the block, enemy, or powerup at
+         point [point]. *)
+      clear_pos_test (empty ())
+        (add_block (empty ()) (Block.init (Point.init 0 0) ""), (0, 0));
+      clear_pos_test (empty ())
+        (add_enemy (empty ()) (Enemy.init (Point.init 0 0)), (0, 0));
+      clear_pos_test (empty ())
+        (add_powerup (empty ()) (Powerup.init (Point.init 0 0) "0"), (0, 0));
+      (* enemy_at_test; *)
     ]
 
 (** [level_gen_tests] is all tests for the level generator. *)
 let level_gen_tests =
-  [
-    level_gen_test (empty ()) "../data/test/empty.csv";
-    level_gen_test
+  let test_all = ref (empty ()) in
+  List.iter
+    (fun a -> test_all := add_block !test_all (Block.init (Point.of_pair a) ""))
+    [ (5, 0); (0, 24) ];
+  test_all :=
+    add_enemy
       (add_enemy
          (add_enemy
-            (add_block
-               (add_block (empty ()) (Block.init (Point.init 5 0) ""))
-               (Block.init (Point.init 0 24) ""))
-            (Enemy.init (Point.init 10 0)))
+            (add_enemy
+               (add_enemy !test_all (Enemy.init_cannon (Point.init 2 0)))
+               (Enemy.init (Point.init 8 0)))
+            (Enemy.init_frog (Point.init 10 0)))
          (Enemy.init (Point.init 2 7)))
-      "../data/test/2b2e.csv";
+      (Enemy.init_bat (Point.init 3 7));
+  List.iter
+    (fun (x, y, species) ->
+      test_all := add_powerup !test_all (Powerup.init (Point.init x y) species))
+    [
+      (1, 0, "Double_coins");
+      (2, 5, "5");
+      (6, 7, "Slow_enemies");
+      (1, 24, "Double_jump");
+    ];
+  [
+    level_gen_test (empty ()) "../data/test/empty.csv";
+    level_gen_test !test_all "../data/test/2b2e.csv";
   ]
 
 (** [physics_tests] is all tests for the physics of the player. *)

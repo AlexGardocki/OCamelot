@@ -1,3 +1,4 @@
-0,,,,,,B,,,,,E
-7,,,E
-24,B
+0,,P Double_coins,E Cannon,,,B,,,E,,E frog
+5,,,P 5
+7,,,E Goomba,E Bat,,,P Slow_enemies
+24,B,P Double_jump

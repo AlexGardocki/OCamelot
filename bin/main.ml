@@ -492,9 +492,7 @@ let edit_lvl cursor_pos tool =
       | 3 -> Level.add_enemy !editor_lvl (Enemy.init_bat cursor_pos)
       | 4 -> Level.add_enemy !editor_lvl (Enemy.init_cannon cursor_pos)
       | 5 -> Level.add_enemy !editor_lvl (Enemy.init_frog cursor_pos)
-      | 6 ->
-          Level.add_powerup !editor_lvl
-            (Powerup.init cursor_pos ~value:1 "Coin")
+      | 6 -> Level.add_powerup !editor_lvl (Powerup.init cursor_pos "Coin")
       | _ ->
           (* Delete button: deletion should have already occurred *)
           !editor_lvl)

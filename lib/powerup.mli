@@ -1,7 +1,7 @@
 type t
 (** [t] is the type of a powerup. It stores the position and value. *)
 
-val init : Point.t -> ?value:int -> string -> t
+val init : Point.t -> string -> t
 (** [init pos ?value species_str] is a powerup of species [species_str] with
     position [pos]. If [species_str = "Coin"], its value is [value]. Raises
     [Failure "Powerup.init: invalid species"] if [species_str] does not
