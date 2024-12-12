@@ -652,8 +652,8 @@ let make_random_enemy (p, species) =
   | 2 -> Enemy.init_projectile pos 1
   | _ -> Enemy.init pos
 
-(** [stomp_test p] tests that a goomba, bat, or cannon at [p] will die if there
-    is a player above to stomp them. *)
+(** [stomp_test p] tests that a goomba, bat, cannon, or frog at [p] will die if
+    there is a player above to stomp them. *)
 let stomp_test (p, s) =
   let pos = Point.of_pair p in
   (* Shift one to the right since enemies always start with a step to the
@@ -682,6 +682,7 @@ let enemy_to_string_test (expected, enemy) =
   "enemy to string test" >:: fun _ ->
   assert_equal expected (Enemy.to_string enemy) ~printer:Fun.id
 
+(** [enemy_to_string_tests] is a list of [enemy_to_string_test]. *)
 let enemy_to_string_tests =
   List.map enemy_to_string_test
     [
@@ -692,10 +693,13 @@ let enemy_to_string_tests =
       ("Enemy (Bat) at (3,3)", Enemy.init_bat (Point.init 3 3));
     ]
 
+(** [enemy_string_rep_test (expected, enemy)] tests that
+    [Enemy.string_rep enemy] is [expected]. *)
 let enemy_string_rep_test (expected, enemy) =
   "enemy string_rep test" >:: fun _ ->
   assert_equal expected (Enemy.string_rep enemy) ~printer:Fun.id
 
+(** [enemy_string_rep_tests] is a list of [enemy_string_rep_test]. *)
 let enemy_string_rep_tests =
   List.map enemy_string_rep_test
     [
@@ -706,9 +710,11 @@ let enemy_string_rep_tests =
       ("B", Enemy.init_bat (Point.init 3 3));
     ]
 
+(** [dir_test (expected, enemy)] tests that [Enemy.dir enemy] is [expected]. *)
 let dir_test (expected_dir, enemy) =
   "dir test" >:: fun _ -> assert_equal expected_dir (Enemy.dir enemy)
 
+(** [dir_tests] is a list of [dir_test]. *)
 let dir_tests =
   [
     dir_test (1, Enemy.init (Point.init 0 0));
@@ -1026,6 +1032,7 @@ let list_tests =
       to_csv_test
         (Csv.load "../data/test/test_all.csv")
         (init "../data/test/test_all.csv");
+      (* The level object generated from [init (to_csv t_rc)] is [t_rc]. *)
       (Csv.save "../data/test/csv_test.csv" (to_csv t_rc);
        "csv_test" >:: fun _ ->
        assert_equal (init "../data/test/csv_test.csv") t_rc ~printer:to_string);
