@@ -1003,6 +1003,83 @@ let powerup_stringrep_coin_test =
 
 (* ===== END OF POWERUPS TESTS ===== *)
 
+(* ===== DISPLAY TESTS ===== *)
+(**[make_draw_level_string_test] makes the test to tests whether that specific element
+player or block is within the string printed for the game*)
+let make_draw_level_string_test level player size width height expected =
+  let result = draw_level_string level player size width height in
+  String.contains result expected
+(**[dummy_level] represents the level for testing*)
+let dummy_level = Level.init "../data/test/empty.csv"
+(**[dummy_player] represents a basic player for testing*)
+let dummy_player = Player.init (Point.init 0 0) 3
+(**[draw_level_string_player_test] conducts 100 tests to test whether a player is contained
+within the string*)
+let draw_level_string_player_test =
+  QCheck2.Test.make ~count:100 ~name:"Player representation test"
+    QCheck2.Gen.unit (fun () ->
+      let result = draw_level_string dummy_level dummy_player 3 20 10 in
+      String.contains result 'P')
+(**[draw_level_string_block_test] conducts 100 tests to test whether a block is accurately
+displayed onto the screen*)
+let draw_level_string_block_test =
+  QCheck2.Test.make ~count:100 ~name:"Block representation test"
+    QCheck2.Gen.unit (fun () ->
+      let block = Block.init (Point.init 2 2) "B" in
+      let level_with_block = Level.add_block dummy_level block in
+      let result = draw_level_string level_with_block dummy_player 3 20 10 in
+      String.contains result '#')
+(**[draw_level_string_enemy_test] conducts 100 tests to test whether an enemy is accurately
+displayed onto the screen*)
+let draw_level_string_enemy_test =
+  QCheck2.Test.make ~count:100 ~name:"Enemy representation test"
+    QCheck2.Gen.unit (fun () ->
+      let enemy = Enemy.init (Point.init 2 2) in
+      let level_with_block = Level.add_enemy dummy_level enemy in
+      let result = draw_level_string level_with_block dummy_player 3 20 10 in
+      String.contains result 'G')
+(**[draw_level_string_powerup_test] conducts 100 tests to test whether a powerup is accurately
+displayed onto the screen*)
+let draw_level_string_powerup_test =
+  QCheck2.Test.make ~count:1 ~name:"Powerup representation test"
+    QCheck2.Gen.unit (fun () ->
+      let powerup = Powerup.init (Point.init 2 2) "slow_enemies" in
+      let dummy_player = Player.init (Point.init 0 0) 3 in
+      let level_with_block = Level.add_powerup dummy_level powerup in
+      let result = draw_level_string level_with_block dummy_player 1 10 10 in
+      String.contains result 'S')
+
+(**[draw_level_string_camera_test] tests whether the camera is displayed correctly*)
+let draw_level_string_camera_test =
+  QCheck2.Test.make ~count:10 ~name:"Camera display test"
+    QCheck2.Gen.unit (fun () ->
+      let level = Level.init "../data/test/empty.csv" in
+      let cam_pos = Point.init 5 5 in
+      let cursor_pos = Point.init (-1) (-1) in
+      let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
+      String.contains result '+')
+(**[draw_level_string_boundary_test] tests whether the boundary is displayed correctly*)
+(* let draw_level_string_boundary_test =
+  QCheck2.Test.make ~count:100 ~name:"Boundary display test"
+    QCheck2.Gen.unit (fun () ->
+      let level_with_boundary = Level.init "../data/test/boundary.csv" in
+      let dummy_player = Player.init (Point.init 0 0) 5 in
+      let result = draw_level_string level_with_boundary dummy_player 10 10 10 in
+      Printf.printf "Result:\n%s\n" result;
+      String.contains result '|' && String.contains result '-') *)
+(**[draw_level_string_cursor_test] tests whether the cursor is displayed correctly*)
+let draw_level_string_cursor_test =
+  QCheck2.Test.make ~count:10 ~name:"Camera display test"
+    QCheck2.Gen.unit (fun () ->
+      let level = Level.init "../data/test/empty.csv" in
+      let cam_pos = Point.init 5 5 in
+      let cursor_pos = Point.init 5 5 in
+      let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
+      String.contains result '.')
+(* ===== END OF DISPLAY TESTS ===== *)
+
+
+
 (** [list_tests] is all tests on the list generating functions of the Level
     module. *)
 let list_tests =
@@ -1153,6 +1230,13 @@ let qcheck_tests =
        cannon_shooting_test;
        update_projectile_test;
        update_player_test;
+       draw_level_string_block_test;
+       draw_level_string_player_test;
+       draw_level_string_enemy_test;
+       draw_level_string_powerup_test;
+       (* draw_level_string_boundary_test; *)
+       draw_level_string_camera_test;
+       draw_level_string_cursor_test;
      ]
     @ physics_qcheck_tests @ coin_qcheck_tests @ input_qcheck_tests)
 
