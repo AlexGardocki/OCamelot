@@ -702,10 +702,44 @@ let non_cannon_shooting_test =
       let bat = Enemy.init_bat (Point.init 1 1) in
       not (Enemy.is_shooting goomba) && not (Enemy.is_shooting bat)
     )
-let shooting_tests = [
-  cannon_shooting_test;
-  non_cannon_shooting_test;
-]
+
+let update_projectile_test =
+  let name = "Projectile dies correctly when there is no collision" in
+  QCheck2.Test.make ~count:100 ~name
+    QCheck2.Gen.unit
+    (fun () ->
+      let pos = Point.init 0 0 in
+      let projectile = Enemy.init_projectile pos 1 in
+      let dummy_player = Player.init (Point.init 10 10) 5 in
+      let is_collision _ = false in
+      let results = 
+        List.init (40 + 2) (fun i ->
+          let result = Enemy.update projectile 10 is_collision dummy_player in
+          (i, result))
+        in
+        let (last_frame, last_result) = List.nth results (40 + 1) in
+        let (life_frame, life_result) = List.nth results 35 in
+        last_frame = 41 &&
+        last_result = true &&
+        life_result = false
+    )
+
+let update_player_test =
+  let name = "Player lives and invulnerability test in update" in
+  QCheck2.Test.make ~count:100 ~name
+    QCheck2.Gen.unit
+    (fun () ->
+      let pos = Point.init 0 0 in
+      let projectile = Enemy.init_projectile pos 1 in
+      let dummy_player = Player.init pos 5 in
+      let is_collision _ = true in
+      let _ = Enemy.update projectile 10 is_collision dummy_player in
+      let lives_after_collision = Player.lives dummy_player in
+      let is_invulnerable = Player.is_invulnerable dummy_player in
+      lives_after_collision = 4 &&
+      is_invulnerable
+    )
+
 
 (* ===== END OF ENEMY TESTS ===== *)
 
@@ -977,7 +1011,9 @@ let qcheck_tests =
       powerup_stringrep_double_jump_test;
       powerup_stringrep_coin_test;
       non_cannon_shooting_test;
-      cannon_shooting_test
+      cannon_shooting_test;
+      update_projectile_test;
+      update_player_test;
     ]
 
 let tests =
