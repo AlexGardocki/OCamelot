@@ -14,6 +14,9 @@ val lives : t -> int
 val decrement_lives : t -> unit
 (**[decrement_lives player] will decrement a players life by one*)
 
+val increment_lives : t -> unit
+(**[increment_lives player] will increment a players life by one*)
+
 val set_lives : t -> int -> unit
 (**[set_lives player lives] will add or the set more lives for the player*)
 

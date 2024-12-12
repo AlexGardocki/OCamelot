@@ -14,8 +14,9 @@ type t = {
 
 (** RI: [b1...bn], [e1...ei], and [p1...pj] all have x-coordinates between [0]
     and [width - 1] and y-coordinates between [0] and [height - 1] (inclusive).
-    None of these blocks, enemies, or powerups represent an entity in the same
-    position as any of the others. *)
+    None of these blocks or enemies represent an entity in the same position as
+    any of the other blocks or enemies. None of these powerups are at the same
+    position as any of the blocks or other powerups. *)
 
 let empty ?(w = 50) ?(h = 10) () =
   { blocks = []; enemies = []; powerups = []; width = w; height = h }
@@ -51,6 +52,7 @@ let get_row lvl y =
 
 let is_block lvl p = List.exists (fun b -> Block.pos b = p) lvl.blocks
 let is_enemy lvl p = List.exists (fun e -> Enemy.pos e = p) lvl.enemies
+let is_powerup lvl p = List.exists (fun c -> Powerup.pos c = p) lvl.powerups
 let is_collision lvl p = is_block lvl p || is_enemy lvl p
 let add_block lvl block = { lvl with blocks = block :: lvl.blocks }
 let add_enemy lvl enemy = { lvl with enemies = enemy :: lvl.enemies }
@@ -66,13 +68,15 @@ let clear_pos lvl point =
     height = lvl.height;
   }
 
-let enemy_at pos lvl =
-  let rec enemy_at_aux enemies =
-    match enemies with
-    | h :: t -> if Enemy.pos h = pos then h else enemy_at_aux t
+let entity_at pos entities pos_func =
+  let rec entity_at_aux = function
+    | h :: t -> if pos_func h = pos then h else entity_at_aux t
     | [] -> raise (Failure "Not Found")
   in
-  enemy_at_aux lvl.enemies
+  entity_at_aux entities
+
+let enemy_at pos lvl = entity_at pos lvl.enemies Enemy.pos
+let powerup_at pos lvl = entity_at pos lvl.powerups Powerup.pos
 
 (** [move player dx dy lvl] changes the position of the player [player] in [lvl]
     by [dx] in the x direction and [dy] in the y direction if the new position
@@ -82,7 +86,7 @@ let move player dx dy lvl =
     Point.bound
       (Point.translate (Player.pos player) dx dy)
       (0, width lvl - 1)
-      (0, height lvl - 1)
+      (0, height lvl)
   in
   if not (is_block lvl new_pos) then Player.set_pos player new_pos
 
@@ -100,9 +104,10 @@ let do_jump player lvl =
     Player.jump player)
 
 let update_player player lvl input =
+  let player_pos = Player.pos player in
   (* [on_ground] is [true] if the player at [pos] in [lvl] has a block or enemy
      beneath them, otherwise [false]. *)
-  let on_ground = is_collision lvl (Point.translate (Player.pos player) 0 1) in
+  let on_ground = is_collision lvl (Point.translate player_pos 0 1) in
   if Player.is_jumping player then do_jump player lvl
   else if (* Fall if not on ground *)
           not on_ground then move player 0 1 lvl;
@@ -111,10 +116,19 @@ let update_player player lvl input =
   | Input.Left -> move player (-1) 0 lvl
   | Input.Right -> move player 1 0 lvl
   | _ -> ());
+  if Player.coins player >= 2 then (
+    Player.increment_lives player;
+    Player.reset_coins player);
   if Player.is_invulnerable player then Player.dec_invul_time player
-  else if is_enemy lvl (Player.pos player) then (
+  else if is_enemy lvl player_pos || Point.y player_pos = lvl.height then (
     Player.decrement_lives player;
     Player.make_invulnerable player)
+  else if is_powerup lvl player_pos then
+    let powerup = powerup_at player_pos lvl in
+    if Powerup.collect powerup then
+      match int_of_string_opt (Powerup.species powerup) with
+      | Some x -> Player.inc_coins player x
+      | None -> ()
 
 (** [remove_enemy lvl enemy] removes [enemy] from [lvl]. *)
 let remove_enemy lvl enemy =
@@ -139,7 +153,8 @@ let update_enemies lvl player =
   List.iter
     (fun enemy ->
       let dead = Enemy.update enemy lvl.width (is_collision lvl) player in
-      if dead then remove_enemy lvl enemy)
+      if dead || Point.y (Enemy.pos enemy) >= lvl.height then
+        remove_enemy lvl enemy)
     lvl.enemies
 
 (** [init_dim csv] is a reference to an empty level with dimensions based on
@@ -164,27 +179,30 @@ let init path =
     List.iter
       (fun r ->
         let y = int_of_string (List.nth r 0) in
-        List.iteri
-          (fun x c ->
-            if String.trim c = "" then ()
-            else
-              let name =
-                String.sub c 1 (String.length c - 1)
-                |> String.trim |> String.lowercase_ascii
-              in
-              if String.starts_with ~prefix:"B" c then
-                acc := add_block !acc (Block.init (Point.of_pair (x, y)) name)
-              else if String.starts_with ~prefix:"E" c then
-                if name = "frog" then
-                  acc := add_enemy !acc (Enemy.init_frog (Point.init x y))
-                else if name = "cannon" then
-                  acc := add_enemy !acc (Enemy.init_cannon (Point.init x y))
-                else if name = "bat" then
-                  acc := add_enemy !acc (Enemy.init_bat (Point.init x y))
-                else acc := add_enemy !acc (Enemy.init (Point.init x y))
-              else if String.starts_with ~prefix:"P" c then
-                acc := add_powerup !acc (Powerup.init (Point.init x y) name))
-          (List.tl r))
+        if y >= 0 && y < !acc.height then
+          List.iteri
+            (fun x c ->
+              if x >= 0 && x < !acc.width then
+                if String.trim c = "" then ()
+                else
+                  let name =
+                    String.sub c 1 (String.length c - 1)
+                    |> String.trim |> String.lowercase_ascii
+                  in
+                  if String.starts_with ~prefix:"B" c then
+                    acc :=
+                      add_block !acc (Block.init (Point.of_pair (x, y)) name)
+                  else if String.starts_with ~prefix:"E" c then
+                    if name = "frog" then
+                      acc := add_enemy !acc (Enemy.init_frog (Point.init x y))
+                    else if name = "cannon" then
+                      acc := add_enemy !acc (Enemy.init_cannon (Point.init x y))
+                    else if name = "bat" then
+                      acc := add_enemy !acc (Enemy.init_bat (Point.init x y))
+                    else acc := add_enemy !acc (Enemy.init (Point.init x y))
+                  else if String.starts_with ~prefix:"P" c then
+                    acc := add_powerup !acc (Powerup.init (Point.init x y) name))
+            (List.tl r))
       !csv;
     !acc
 

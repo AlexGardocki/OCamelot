@@ -38,6 +38,7 @@ let set_pos player pos = player.pos <- pos
 let decrement_lives player =
   if player.lives > 0 then player.lives <- player.lives - 1
 
+let increment_lives player = player.lives <- player.lives + 1
 let set_lives player lives = player.lives <- lives
 let jump_height _ = jump_height
 let is_jumping player = player.jump_diff < jump_height player

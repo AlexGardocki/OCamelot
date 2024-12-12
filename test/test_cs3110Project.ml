@@ -1045,15 +1045,15 @@ let level_gen_tests =
   let test_all = ref (empty ()) in
   List.iter
     (fun a -> test_all := add_block !test_all (Block.init (Point.of_pair a) ""))
-    [ (5, 0); (0, 3) ];
+    [ (3, 0); (0, 3) ];
   test_all :=
     add_enemy
       (add_enemy
          (add_enemy
             (add_enemy
                (add_enemy !test_all (Enemy.init_cannon (Point.init 2 0)))
-               (Enemy.init (Point.init 8 0)))
-            (Enemy.init_frog (Point.init 10 0)))
+               (Enemy.init (Point.init 6 0)))
+            (Enemy.init_frog (Point.init 8 0)))
          (Enemy.init (Point.init 2 2)))
       (Enemy.init_bat (Point.init 3 2));
   List.iter
