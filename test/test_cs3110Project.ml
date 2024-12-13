@@ -828,7 +828,7 @@ let update_frog_test_jump =
   done;
 
   assert (not !update_results);
-  assert_equal (Point.init 6 5) (Enemy.pos frog)
+  assert_equal (Point.init 6 5) (Enemy.pos frog) ~printer:Point.to_string
 
 (** [update_frog_test_jump_side] tests whether the frog functions correctly when
     there are blocks to the left and right of it one block above, it should not
@@ -852,7 +852,7 @@ let update_frog_test_jump_side =
   done;
 
   assert (not !update_results);
-  assert_equal (Point.init 5 5) (Enemy.pos frog)
+  assert_equal (Point.init 5 5) (Enemy.pos frog) ~printer:Point.to_string
 
 let update_tests =
   [
@@ -1120,12 +1120,6 @@ let powerup_stringrep_coin_test =
 (* ===== END OF POWERUPS TESTS ===== *)
 
 (* ===== DISPLAY TESTS ===== *)
-
-(** [make_draw_level_string_test] makes the test to tests whether that specific
-    element player or block is within the string printed for the game. *)
-let make_draw_level_string_test level player size width height expected =
-  let result = draw_level_string level player size width height in
-  String.contains result expected
 
 (** [dummy_level] represents the level for testing. *)
 let dummy_level = Level.init "../data/test/empty.csv"
