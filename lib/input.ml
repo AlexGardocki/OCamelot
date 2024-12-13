@@ -4,20 +4,25 @@ type input =
   | Right
   | Quit
   | Back
+  | Zoom_In
+  | Zoom_Out
   | None
       (** [input] is the type of a player's keyboard input. It may be [Jump],
-          [Left], [Right], [Quit], [Back], or [None] if no input was given. *)
+          [Left], [Right], [Quit], [Back], [Zoom_In], [Zoom_Out], or [None] if
+          no input was given. *)
 
 let last = ref (None : input)
 
 let parse_input (key : char option) =
   let out =
     match key with
-    | Some 'q' -> Quit
+    | Some 'q' | Some 'Q' -> Quit
     | Some 'b' -> Back
-    | Some 'w' | Some ' ' -> Jump
-    | Some 'a' -> Left
-    | Some 'd' -> Right
+    | Some 'w' | Some 'W' | Some ' ' | Some 'A' -> Jump
+    | Some 'a' | Some 'D' -> Left
+    | Some 'd' | Some 'C' -> Right
+    | Some 'z' | Some 'Z' -> Zoom_In
+    | Some 'x' | Some 'X' -> Zoom_Out
     | None | _ -> None
   in
   if !last <> out then (
@@ -33,4 +38,6 @@ let to_string = function
   | Right -> "right"
   | Quit -> "quit"
   | Back -> "back"
+  | Zoom_In -> "zoom_in"
+  | Zoom_Out -> "zoom_out"
   | None -> "none"
