@@ -489,7 +489,7 @@ let print_levels_screen cursor_x cursor_y =
 (* ===== LEVEL EDITOR ===== *)
 
 (** [editor_lvl] is the level modified by the level editor. *)
-let editor_lvl = ref (Level.empty ~w:50 ~h:20 ())
+let editor_lvl = ref (Level.init "data/levels/editor_level.csv")
 
 (** [tool_bar_1] is a list of the names of the tools available in the first tool
     bar of the level editor. *)
@@ -792,9 +792,10 @@ and levels_screen cursor_x cursor_y =
       if cursor_y = levels_screen_rows + 2 then
         (* Back button returns to menu *)
         menu 1
-      else if cursor_y = levels_screen_rows + 1 then
+      else if cursor_y = levels_screen_rows + 1 then (
         (* Level editor *)
-        level_editor (Point.init 15 10) 15 10 1
+        editor_lvl := Level.init "data/levels/editor_level.csv";
+        level_editor (Point.init 15 10) 15 10 1)
       else
         let level_num = 1 + cursor_x + (cursor_y * levels_screen_cols) in
         reset_game ();
@@ -837,6 +838,12 @@ and level_editor cursor cam_x cam_y tool =
   | 'w' | 'W' | 'A' -> move_editor_cursor cursor cam_x cam_y tool 0 (-1)
   | 'a' | 'D' -> move_editor_cursor cursor cam_x cam_y tool (-1) 0
   | 'd' | 'C' -> move_editor_cursor cursor cam_x cam_y tool 1 0
+  | 'z' | 'Z' ->
+      Settings.inc block_size;
+      level_editor cursor cam_x cam_y tool
+  | 'x' | 'X' ->
+      Settings.dec block_size;
+      level_editor cursor cam_x cam_y tool
   | 'q' | 'Q' ->
       Csv.save "data/levels/editor_level.csv" (Level.to_csv !editor_lvl);
       quit ()
@@ -1006,6 +1013,8 @@ and game_loop level_num =
   | Quit -> quit ()
   | Back -> menu 0
   | x ->
+      if x = Zoom_In then Settings.inc block_size
+      else if x = Zoom_Out then Settings.dec block_size;
       let start_lives = Player.lives player in
       Level.update_player player !cur_level x;
       Level.update_enemies !cur_level player;

@@ -4,9 +4,12 @@ type input =
   | Right
   | Quit
   | Back
+  | Zoom_In
+  | Zoom_Out
   | None
       (** [input] is the type of a player's keyboard input. It may be [Jump],
-          [Left], [Right], [Quit], [Back], or [None] if no input was given. *)
+          [Left], [Right], [Quit], [Back], [Zoom_In], [Zoom_Out], or [None] if
+          no input was given. *)
 
 val parse_input : char option -> input
 (** [parse_input key] is the input corresponding to the keystroke [key]. If it
