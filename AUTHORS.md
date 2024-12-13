@@ -10,3 +10,5 @@ Sources:
 - Additional I/O code with promises in `main` adapted from https://discuss.ocaml.org/t/lwt-now-has-let-syntax/5651, lines 8-22, accessed 12/5/24
 - Consulted ChatGPT for help pertaining to the property based testing of cannon shooting 684-694
 - Consulted ChatGPT for help with testing of projectile for update_projectile_test
+- Utilized ChatGPT to help generate a baseline structure for levels
+- Consulted ChatGPT for help with the logic for enemy player collision
