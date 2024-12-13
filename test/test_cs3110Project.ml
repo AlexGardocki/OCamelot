@@ -730,13 +730,17 @@ let non_cannon_shooting_test =
   QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
       let goomba = Enemy.init (Point.init 0 0) in
       let bat = Enemy.init_bat (Point.init 1 1) in
+      let frog = Enemy.init_bat (Point.init 2 2) in
+      let projectile = Enemy.init_bat (Point.init 3 3) in
 
       (* Dummy collision function and arbitrary width *)
       let no_collision _ = false in
       let width = 100 in
 
       (not (Enemy.is_shooting goomba no_collision width)) 
-      && (not (Enemy.is_shooting bat no_collision width)))
+      && (not (Enemy.is_shooting bat no_collision width)) 
+      && (not (Enemy.is_shooting frog no_collision width))
+      && (not (Enemy.is_shooting projectile no_collision width)))
 
 
 (**[update_projectile_test] tests whether a projectile will die when
@@ -769,7 +773,59 @@ let update_player_test =
       let lives_after_collision = Player.lives dummy_player in
       let is_invulnerable = Player.is_invulnerable dummy_player in
       lives_after_collision = 4 && is_invulnerable)
-
+      
+      (** [cannon_in_box_test] tests whether a cannon placed inside a
+    3x3 box correctly prevents projectiles from spawning outside the box. 
+    Then simulates 100 frames of game updates and checks that no projectile 
+    spawns or moves outside the defined box boundaries.
+    Passes if no projectile escapes the box after 100 frames. 
+      Otherwise, the test fails.
+*)
+      let cannon_in_box_test =
+        let name = "Cannon in box test" in
+        QCheck2.Test.make ~count:1 ~name QCheck2.Gen.unit (fun () ->
+            Random.init 42;
+      
+    
+            let level = Level.empty ~w:5 ~h:5 () in
+      
+       
+            let cannon_pos = Point.init 2 2 in
+            let cannon = Enemy.init_cannon cannon_pos in
+            let level = Level.add_enemy level cannon in
+      
+            let level =
+              List.fold_left
+                (fun acc pos -> Level.add_block acc (Block.init pos "Wall"))
+                level
+                [
+                  
+                  Point.init 1 1; Point.init 2 1; Point.init 3 1;
+                  Point.init 1 3; Point.init 2 3; Point.init 3 3;
+                  Point.init 1 2;
+                  Point.init 3 2;
+                ]
+            in
+ 
+            let rec simulate_frames lvl frame =
+              if frame > 100 then true
+              else (
+             
+                Level.update_enemies lvl (Player.init (Point.init 0 0) 3);
+           
+                let projectiles = List.filter (fun e -> Enemy.species e = "Projectile") (Level.get_enemies lvl) in
+                let all_inside_box =
+                  List.for_all
+                    (fun p ->
+                      let px, py = Point.to_pair (Enemy.pos p) in
+                      px >= 1 && px <= 3 && py >= 1 && py <= 3)
+                    projectiles
+                in
+          
+                if not all_inside_box then false else simulate_frames lvl (frame + 1))
+            in
+            simulate_frames level 0)
+      
 (* ===== END OF ENEMY TESTS ===== *)
 
 (* ===== PLAYER INVULNERABILITY/LIVES/COINS TESTS ===== *)
@@ -1222,6 +1278,7 @@ let qcheck_tests =
        non_cannon_shooting_test;
        update_projectile_test;
        update_player_test;
+       cannon_in_box_test;
      ]
     @ physics_qcheck_tests @ coin_qcheck_tests @ input_qcheck_tests)
 
