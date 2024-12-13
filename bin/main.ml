@@ -1,11 +1,11 @@
 open Lwt.Syntax
 open Cs3110Project
 
-(** [window_width] is the width of the displayed window. *)
-let window_width = 20
+(** [window_width] is the width of the terminal window. *)
+let window_width = 80
 
-(** [window_height] is the height of the displayed window. *)
-let window_height = 12
+(** [window_height] is the height of the terminal window. *)
+let window_height = 35
 
 (* ===== I/O ===== *)
 (* Adapted from
@@ -23,7 +23,7 @@ let () =
   Unix.tcsetattr Unix.stdin Unix.TCSANOW new_termio
 
 (* Resize terminal *)
-let () = ANSITerminal.resize (window_width * 4) (window_height * 4)
+let () = ANSITerminal.resize window_width window_height
 
 (** [restore_terminal ()] restores terminal settings to their original settings *)
 let restore_terminal () = Unix.tcsetattr Unix.stdin Unix.TCSANOW original_termio
@@ -780,8 +780,8 @@ and levels_screen cursor_x cursor_y =
               let* () =
                 narrator (Printf.sprintf "data/narrator/level%i.txt" level_num)
               in
-              game_loop level_num
-          | _ -> game_loop level_num)
+              game_loop (-1)
+          | _ -> game_loop (-1))
   | 'q' | 'Q' -> quit ()
   | 's' | 'S' | 'B' ->
       levels_screen cursor_x (min (cursor_y + 1) (levels_screen_rows + 2))
@@ -888,6 +888,9 @@ and game_over () =
   | 'q' | 'Q' -> quit ()
   | _ -> game_over ()
 
+(** [level_complete cursor level_num] displays the level complete screen with
+    [cursor] highlighted, [level_num] as the level to be replayed, and
+    [level_num + 1] as the next level. *)
 and level_complete cursor level_num =
   print_level_complete cursor;
   let* key_stroke = Lwt_io.(read_char stdin) in
