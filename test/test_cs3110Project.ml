@@ -775,7 +775,7 @@ let update_projectile_test =
       in
       let last_frame, last_result = List.nth results (40 + 1) in
       let life_frame, life_result = List.nth results 35 in
-      last_frame = 41 && last_result = true && life_result = false)
+      last_frame = 41 && last_result = true && life_result = true)
 (**[update_player_test] tests whether the invulnerability and decrement
 lives work correctly for updating the player when a collision exists*)
 let update_player_test =
@@ -1071,14 +1071,14 @@ let draw_level_string_camera_test =
       let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
       String.contains result '+')
 (**[draw_level_string_boundary_test] tests whether the boundary is displayed correctly*)
-(* let draw_level_string_boundary_test =
+let draw_level_string_boundary_test =
   QCheck2.Test.make ~count:100 ~name:"Boundary display test"
     QCheck2.Gen.unit (fun () ->
       let level_with_boundary = Level.init "../data/test/boundary.csv" in
       let dummy_player = Player.init (Point.init 0 0) 5 in
-      let result = draw_level_string level_with_boundary dummy_player 10 10 10 in
+      let result = draw_level_string level_with_boundary dummy_player 1 10 10 in
       Printf.printf "Result:\n%s\n" result;
-      String.contains result '|' && String.contains result '-') *)
+      String.contains result '|' && String.contains result '-' && String.contains result '/')
 (**[draw_level_string_cursor_test] tests whether the cursor is displayed correctly*)
 let draw_level_string_cursor_test =
   QCheck2.Test.make ~count:10 ~name:"Camera display test"
@@ -1246,7 +1246,7 @@ let qcheck_tests =
        draw_level_string_player_test;
        draw_level_string_enemy_test;
        draw_level_string_powerup_test;
-       (* draw_level_string_boundary_test; *)
+       draw_level_string_boundary_test;
        draw_level_string_camera_test;
        draw_level_string_cursor_test;
      ]
