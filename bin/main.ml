@@ -349,7 +349,7 @@ let change_setting selected = function
 
 (* ===== END OF SETTINGS ===== *)
 
-(* ===== GAME OVER SCREEN ===== *)
+(* ===== GAME OVER/WIN SCREEN ===== *)
 
 (** [game_over_msg] is the stylized title used on the game over screen. Each
     element is a new line. *)
@@ -362,24 +362,37 @@ let game_over_msg =
     " ####  #  #  # # #  #####    ####     #     #####  #  #  ";
   ]
 
-(** [print_game_over] prints the game over screen. *)
-let print_game_over () =
+(** [win_msg] is the stylized title used on the win screen. Each element is a
+    new line. *)
+let win_msg =
+  [
+    " #   #  ####  #  #    #   #  #####  #   #  # ";
+    " #   #  #  #  #  #    #   #    #    ##  #  # ";
+    "  ###   #  #  #  #    # # #    #    # # #  # ";
+    "   #    #  #  #  #    ## ##    #    #  ##    ";
+    "   #    ####  ####    #   #  #####  #   #  # ";
+  ]
+
+(** [print_game_over win] prints the game over screen if [win] is [false], or
+    the win screen if [win] is [true]. *)
+let print_game_over win =
   let open ANSITerminal in
   erase Screen;
   print_newline ();
   List.iter
     (fun line ->
-      spaces ((terminal_width () / 2) - 28);
+      spaces ((terminal_width () - if win then 45 else 57) / 2);
       printf [ Reset; green; on_blue ] "%s" line;
       print_newline ())
-    game_over_msg;
-  new_lines 14;
+    (if win then win_msg else game_over_msg);
+  new_lines ((terminal_height () - 10) / 2);
   spaces ((terminal_width () / 2) - 27);
   print_string [ white ]
     "Press `B` to return to main menu, or press `Q` to quit";
   new_lines 4;
   flush stdout
-(* ===== END OF GAME OVER SCREEN ===== *)
+
+(* ===== END OF GAME OVER/WIN SCREEN ===== *)
 
 (* ===== LEVEL COMPLETE SCREEN ===== *)
 
@@ -397,8 +410,8 @@ let level_complete_msg =
     " ####  ####  #   #  #####  #     #####  #####  #### ";
     " #     #  #  ## ##  #   #  #     #        #    #    ";
     " #     #  #  # # #  #####  #     #####    #    #### ";
-    " #     #  #  #   #  #      #     #        #    #    ";
-    " ####  ####  #   #  #      ####  #####    #    #### ";
+    " #     #  #  # # #  #      #     #        #    #    ";
+    " ####  ####  # # #  #      ####  #####    #    #### ";
   ]
 
 (** [print_level_complete] prints the game over screen. *)
@@ -902,50 +915,53 @@ and narrator file =
   in
   if Settings.is_on narrator_on then narrator_aux 2 else Lwt.return_unit
 
-(** [game_over ()] displays the game over screen. *)
-and game_over () =
-  print_game_over ();
+(** [game_over win] displays the win screen if [win] is [true]. Otherwise, it
+    diesplays the game over screen. *)
+and game_over win =
+  print_game_over win;
   let* key_stroke = Lwt_io.(read_char stdin) in
   match key_stroke with
   | 'b' | 'B' -> menu 0
   | 'q' | 'Q' -> quit ()
-  | _ -> game_over ()
+  | _ -> game_over win
 
 (** [level_complete cursor level_num] displays the level complete screen with
     [cursor] highlighted, [level_num] as the level to be replayed, and
     [level_num + 1] as the next level. *)
 and level_complete cursor level_num =
-  print_level_complete cursor;
-  let* key_stroke = Lwt_io.(read_char stdin) in
-  match key_stroke with
-  | '\n' | ' ' -> (
-      Player.set_pos player (Point.init 1 1);
-      match cursor with
-      | 0 ->
-          if level_num = -1 then levels_screen 0 levels_screen_rows
-          else (
+  if level_num >= 6 then game_over true
+  else (
+    print_level_complete cursor;
+    let* key_stroke = Lwt_io.(read_char stdin) in
+    match key_stroke with
+    | '\n' | ' ' -> (
+        Player.set_pos player (Point.init 1 1);
+        match cursor with
+        | 0 ->
+            if level_num = -1 then levels_screen 0 levels_screen_rows
+            else (
+              cur_level :=
+                Level.init
+                  (Printf.sprintf "data/levels/level%i.csv" (level_num + 1));
+              let* () =
+                narrator
+                  (Printf.sprintf "data/narrator/level%i.txt" (level_num + 1))
+              in
+              game_loop (level_num + 1))
+        | 1 ->
             cur_level :=
-              Level.init
-                (Printf.sprintf "data/levels/level%i.csv" (level_num + 1));
+              Level.init (Printf.sprintf "data/levels/level%i.csv" level_num);
             let* () =
-              narrator
-                (Printf.sprintf "data/narrator/level%i.txt" (level_num + 1))
+              narrator (Printf.sprintf "data/narrator/level%i.txt" level_num)
             in
-            game_loop (level_num + 1))
-      | 1 ->
-          cur_level :=
-            Level.init (Printf.sprintf "data/levels/level%i.csv" level_num);
-          let* () =
-            narrator (Printf.sprintf "data/narrator/level%i.txt" level_num)
-          in
-          game_loop (-1)
-      | _ -> menu 0)
-  | 's' | 'S' | 'B' -> level_complete ((cursor + 1) mod 3) level_num
-  | 'w' | 'W' | 'A' ->
-      level_complete (if cursor - 1 < 0 then 2 else cursor - 1) level_num
-  | 'b' -> menu 0
-  | 'q' | 'Q' -> quit ()
-  | _ -> level_complete cursor level_num
+            game_loop (-1)
+        | _ -> menu 0)
+    | 's' | 'S' | 'B' -> level_complete ((cursor + 1) mod 3) level_num
+    | 'w' | 'W' | 'A' ->
+        level_complete (if cursor - 1 < 0 then 2 else cursor - 1) level_num
+    | 'b' -> menu 0
+    | 'q' | 'Q' -> quit ()
+    | _ -> level_complete cursor level_num)
 
 (** [menu cursor] displays the main menu with the cursor pointing towards item
     number [cursor]. *)
@@ -994,12 +1010,11 @@ and game_loop level_num =
       Level.update_player player !cur_level x;
       Level.update_enemies !cur_level player;
       if Point.x (Player.pos player) = Level.width !cur_level then
-        if level_num = -1 || level_num >= 6 then
-          levels_screen 0 levels_screen_cols
+        if level_num = -1 then levels_screen 0 levels_screen_cols
         else level_complete 0 level_num
       else if Player.lives player <= 0 then
         (* Print game over screen if the player has reached 0 lives *)
-        game_over ()
+        game_over false
       else if start_lives > Player.lives player then (
         let* () = Lwt_unix.sleep 1.0 in
         (* DO LIFE ANIMATION HERE *)
