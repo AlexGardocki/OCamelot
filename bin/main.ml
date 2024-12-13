@@ -476,7 +476,7 @@ let print_levels_screen cursor_x cursor_y =
 (* ===== LEVEL EDITOR ===== *)
 
 (** [editor_lvl] is the level modified by the level editor. *)
-let editor_lvl = ref (Level.empty ~w:30 ~h:20 ())
+let editor_lvl = ref (Level.empty ~w:50 ~h:20 ())
 
 (** [tool_bar_1] is a list of the names of the tools available in the first tool
     bar of the level editor. *)
@@ -511,14 +511,16 @@ let print_tool_bar selected =
 
 (** [print_lvl_editor cursor_x cursor_y cam_x cam_y tool] prints the level
     screen, including the toolbar, with the camera centered at [(cam_x, cam_y)],
-    the cursor pointing at [(cursor_x, cursor_y)], and the tool corresponding to
-    [tool] highlighted. *)
+    the cursor pointing at [cursor], and the tool corresponding to [tool]
+    highlighted. *)
 let print_lvl_editor cursor cam_x cam_y tool =
   let open ANSITerminal in
   let width, height = size () in
-  Display.draw_level_editor !editor_lvl (Point.init cam_x cam_y) cursor
-    (Settings.value block_size)
-    width (height - 8);
+  erase Screen;
+  print_string []
+    (Display.level_editor_string !editor_lvl (Point.init cam_x cam_y) cursor
+       (Settings.value block_size)
+       width (height - 8));
   for x = 1 to width do
     print_string [ blue ] "-"
   done;
@@ -528,7 +530,8 @@ let print_lvl_editor cursor cam_x cam_y tool =
   print_tool_bar tool;
   print_endline
     "Use the number keys to select a tool, and press `enter` to place.\n\
-     Press `b` to return to menu. Press `c` to clear the level.\n"
+     Press `b` to return to menu. Press `c` to clear the level.\n";
+  flush stdout
 
 (** [edit_lvl cursor_x cursor_y tool] modifies the editor level at [cursor_pos]
     based on [tool]. *)
@@ -585,6 +588,20 @@ let reset_game () =
 let print_dev_info () =
   Printf.printf "Player Position: %s\n" (Point.to_string (Player.pos player));
   print_endline ("Frame: " ^ string_of_int !frames)
+
+(** [draw_level lvl player] draws the level [lvl] with player [player]. *)
+let draw_level level player =
+  let open ANSITerminal in
+  erase Screen;
+  print_string []
+    (Display.draw_level_string level player
+       (Settings.value block_size)
+       (terminal_width ())
+       (terminal_height () - if Settings.is_on dev_mode then 6 else 3));
+  print_endline (Display.player_info_string player);
+  print_newline ();
+
+  flush stdout
 
 (* ===== END OF GAMEPLAY ===== *)
 
@@ -769,6 +786,7 @@ and levels_screen cursor_x cursor_y =
         let level_num = 1 + cursor_x + (cursor_y * levels_screen_cols) in
         reset_game ();
         if cursor_y = levels_screen_rows then (
+          editor_lvl := Level.init "data/levels/editor_level.csv";
           cur_level := !editor_lvl;
           game_loop (-1))
         else
@@ -806,10 +824,15 @@ and level_editor cursor cam_x cam_y tool =
   | 'w' | 'W' | 'A' -> move_editor_cursor cursor cam_x cam_y tool 0 (-1)
   | 'a' | 'D' -> move_editor_cursor cursor cam_x cam_y tool (-1) 0
   | 'd' | 'C' -> move_editor_cursor cursor cam_x cam_y tool 1 0
-  | 'q' | 'Q' -> quit ()
-  | 'b' -> levels_screen 0 (levels_screen_rows + 1)
+  | 'q' | 'Q' ->
+      Csv.save "data/levels/editor_level.csv" (Level.to_csv !editor_lvl);
+      quit ()
+  | 'b' ->
+      Csv.save "data/levels/editor_level.csv" (Level.to_csv !editor_lvl);
+      levels_screen 0 (levels_screen_rows + 1)
   | 'c' ->
-      editor_lvl := Level.empty ~w:30 ~h:20 ();
+      editor_lvl := Level.empty ~w:50 ~h:20 ();
+      Csv.save "data/levels/editor_level.csv" (Level.to_csv !editor_lvl);
       level_editor cursor cam_x cam_y tool
   | x -> (
       match int_of_string_opt (Char.escaped x) with
@@ -819,8 +842,8 @@ and level_editor cursor cam_x cam_y tool =
 (** [move_editor_cursor cursor cam_x cam_y tool dx dy] moves the cursor in the
     level editor by [dx] in the x-direction and [dy] in the y-direction. *)
 and move_editor_cursor cursor cam_x cam_y tool dx dy =
-  let window_width = terminal_width () / 3 in
-  let window_height = (terminal_height () - 8) / 3 in
+  let window_width = terminal_width () / Settings.value block_size in
+  let window_height = (terminal_height () - 8) / Settings.value block_size in
   (* [start_x] is the left-most displayed x-coordinate *)
   let start_x = cam_x - (window_width / 2) in
   (* [end_x] is the right-most displayed x-coordinate *)
@@ -957,10 +980,7 @@ and game_loop level_num =
   let input = get_input frame_time in
 
   let* () = frame_pause in
-  Display.draw_level !cur_level player
-    (Settings.value block_size)
-    (terminal_width ())
-    (terminal_height () - if Settings.is_on dev_mode then 6 else 3);
+  draw_level !cur_level player;
   (* Print extras if developer mode is on *)
   if Settings.is_on dev_mode then print_dev_info ();
   frames := (1 + !frames) mod fps;
