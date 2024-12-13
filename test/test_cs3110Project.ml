@@ -965,7 +965,7 @@ let make_powerup_double_coins_test (x, y) =
   Powerup.species powerup = "Double_coins"
 
 (** [powerup_initialization_double_coins_test] tests whether the initialization
-    for double jump is accurate. *)
+    for double coins is accurate. *)
 let powerup_initialization_double_coins_test =
   random_powerup_test "double coins test" make_powerup_double_coins_test
 
