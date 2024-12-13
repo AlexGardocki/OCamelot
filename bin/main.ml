@@ -579,6 +579,32 @@ let print_narrator text =
     (sprintf [ Reset; white ] "Press any key to continue");
   new_lines 3
 
+(** [fit_text text] adds line breaks to [text] so that it will properly fit the
+    screen. *)
+let fit_text text =
+  let rec fit_text_aux acc = function
+    | cur_word :: words -> (
+        match acc with
+        | cur_line :: lines ->
+            (* [newline] is whether to print a newline because of ["\n"] *)
+            let newline = String.starts_with ~prefix:"\n" cur_word in
+            if
+              String.length cur_line + 1 + String.length cur_word
+              < terminal_width ()
+              && not newline
+            then
+              (* Append to current line *)
+              let new_acc = (cur_line ^ " " ^ cur_word) :: lines in
+              fit_text_aux new_acc words
+            else
+              (* Make new line *)
+              fit_text_aux (String.trim cur_word :: acc) words
+        | [] -> fit_text_aux [ cur_word ] words)
+    | [] -> List.rev acc
+  in
+  let lines = fit_text_aux [] (String.split_on_char ' ' text) in
+  List.fold_left (fun x y -> x ^ "\n" ^ y) "" lines
+
 (* ===== END OF NARRATOR ===== *)
 
 (* ===== GAMEPLAY ===== *)
@@ -899,14 +925,18 @@ and narrator file =
     | 'b' -> menu 0
     | _ -> f
   in
-  let text = get_file file in
+  let text = fit_text (get_file file) in
   (* [narrator_aux sub] prints the first [chars] characters of [text], then
      prints the first [chars + 1], etc. until all of [text] has been printed. *)
   let rec narrator_aux chars =
     let input =
       get_input
-        (if (* Wait longer at the end of a line *)
-            text.[chars - 1] = '\n' then 0.7
+        (if
+           (* Wait longer at the end of a sentence *)
+           text.[chars - 1] = '.'
+           || text.[chars - 1] = ']'
+           || text.[chars - 1] = '!'
+         then 0.7
          else 0.04)
     in
     (* Print while waiting for input *)

@@ -1,4 +1,4 @@
-[LEVEL 1]
-This is the first level.
-We'll have some interesting narration and exposition here.
+[LEVEL 1] 
+This is the first level. 
+We'll have some interesting narration and exposition here. 
 There will also be explanations of each new enemy as they are introduced.
