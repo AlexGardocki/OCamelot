@@ -15,13 +15,13 @@ Goombas move back and forth periodically. Stomp them to take them out.
 : BB : 
 : BB : 
  
-Bats are capable of flying back and forth. Stomp them to remove the aerial threat. 
- 
-: FF : 
-: FF : 
- 
-Frogs can hop up and down, getting them to hard-to-reach places. They cannot be killed, so avoid them at all costs! \new_page 
+Bats are capable of flying back and forth. Stomp them to remove the aerial threat. \new_page 
 [ENEMIES] 
+: FF : 
+: FF : 
+ 
+Frogs can hop up and down, getting them to hard-to-reach places. They cannot be killed, so avoid them at all costs! 
+ 
 : CC : 
 : CC : 
  
@@ -30,8 +30,7 @@ Cannons fire projectiles randomly. Stomp them to take them out before they can s
 : -- : 
 : -- : 
  
-Projectiles are fired by cannons. They disappear after running into an object, or after a fixed amount of time has passed. 
- 
+Projectiles are fired by cannons. They disappear after running into an object, or after a fixed amount of time has passed. \new_page 
 [POWERUPS] 
 Luckily, you don't have to face these fearsome enemies alone. Throughout the levels of OCamelot, you'll find powerups to help you on your way. Here is a quick list: 
  
