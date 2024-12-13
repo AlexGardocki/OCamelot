@@ -1,6 +1,6 @@
 d,80,35
 0,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,
-5,,,,,,,P 2,E goomba,,P 1,,,,,,,,,,,P 2,, P 1,E frog,E bat,,,,,P Slow_enemies,,,,,,,,P double_jump
+5,,,,,,,P 2,E goomba,,P 1,,,,,,,,,,,P 2,, P 1,E frog,E bat,,,,,,,,,,,,,,,,
 6,,,,,B,B,B,B,B,B,B,B,B,B,B,B,B,,,,,,,,,,,,,,,B,,B,,B,,B,,B,,B,,B,,,B,,B,,B,,B,,B,,B,,B,,B,,B,,B,B,B,B,B,B,B,B,B,,B,,B,,B,,B,,B,,B,,B,,B,B,B,B,B,B,B,,B,,B,,B,,B
 8,,,,,,,,,,,,,,,,,,,E cannon,E goomba,,,,,,,,,,,,,E cannon,E bat,E goomba,,,,,,,,,E frog,E frog, E frog,,,,E bat,,,,,,E cannon,,,,,P Double_coins
 9,B,B,B,,B,,B,,B,B,B,,B,,B,B,B,B,B,B,,B,,B,,B,,B,,B,,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B generic_block,B generic_block,B generic_block,B generic_block,B generic_block,B generic_block,B generic_block,B generic_block,B,,B,,B,,B,,B,,B,,B,,B,,B,,B,,B,,B,,B,,B,B,B,B,B,B,B,,B,B,B,B,B
