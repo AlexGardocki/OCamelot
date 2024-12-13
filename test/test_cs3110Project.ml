@@ -769,8 +769,24 @@ let update_player_test =
       let lives_after_collision = Player.lives dummy_player in
       let is_invulnerable = Player.is_invulnerable dummy_player in
       assert (lives_after_collision = 4 && is_invulnerable))
+(**[update_frog_test_jump] tests whether the frog functions correctly
+when there is a block above it, it should not be able to jump and the position
+should be whether the collision is*)
+let update_frog_test_jump = 
+  "Frog test jump"  >::(fun _ ->
+  let dummy_player = Player.init (Point.init 0 0) 3 in
+  let level_width = 10 in
+  let is_collision pos =
+    Point.x pos = 5 && Point.y pos = 4
+  in
+  let frog = Enemy.init_frog (Point.init 5 5) in
+  let update_result =
+    Enemy.update frog level_width is_collision dummy_player
+  in
+  assert (not update_result);
+  assert_equal (Point.init 5 5) (Enemy.pos frog))
 
-let update_tests = [non_cannon_shooting_test; update_player_test; update_projectile_test]
+let update_tests = [non_cannon_shooting_test; update_player_test; update_projectile_test; update_frog_test_jump]
 
 (** [cannon_in_box_test] tests that a cannon placed inside a 3x3 box cannot
     shoot through the box. It simulates 100 frames of game updates and checks
