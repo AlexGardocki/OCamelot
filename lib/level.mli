@@ -20,8 +20,12 @@ val init : string -> t
     - For specifying attributes, the format is:
     - "B <name>" for blocks; if no name is supplied, the name is ""
     - "E <species>" for enemies; if no species is supplied, it is a goomba
-    - "P <species>" for powerups; the species must be specified
-    - If no name is supplied, the name is ""
+    - "P <species>" for powerups; the species must be specified. Valid species
+      names are:
+    - 1. i, where i is any positive integer -> Coin i
+    - 2. slow_enemies -> Slow_enemies
+    - 3. double_coins -> Double_coins
+    - 4. double_jump -> Double_jump
 
     - The name of any block or enemy must not contain ',', or leading or
       trailing whitespaces.
