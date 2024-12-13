@@ -1142,7 +1142,7 @@ let draw_level_string_block_test =
   let block = Block.init (Point.init 2 2) "B" in
   let level_with_block = Level.add_block dummy_level block in
   let result = draw_level_string level_with_block dummy_player 3 20 10 in
-  assert (String.contains result '#')
+  assert_equal true (String.contains result '#') ~printer:string_of_bool
 
 (** [draw_level_string_enemy_test] conducts 100 tests to test whether an enemy
     is accurately displayed onto the screen. *)
@@ -1151,7 +1151,7 @@ let draw_level_string_enemy_test =
   let enemy = Enemy.init (Point.init 2 2) in
   let level_with_block = Level.add_enemy dummy_level enemy in
   let result = draw_level_string level_with_block dummy_player 3 20 10 in
-  assert (String.contains result 'G')
+  assert_equal true (String.contains result 'G') ~printer:string_of_bool
 
 (** [draw_level_string_powerup_test] conducts 100 tests to test whether a
     powerup is accurately displayed onto the screen. *)
