@@ -751,7 +751,8 @@ let enemy_string_rep_tests =
 
 (** [dir_test (expected, enemy)] tests that [Enemy.dir enemy] is [expected]. *)
 let dir_test (expected_dir, enemy) =
-  "dir test" >:: fun _ -> assert_equal expected_dir (Enemy.dir enemy)
+  "dir test" >:: fun _ ->
+  assert_equal expected_dir (Enemy.dir enemy) ~printer:string_of_int
 
 (** [dir_tests] is a list of [dir_test]. *)
 let dir_tests =
@@ -773,12 +774,18 @@ let non_cannon_shooting_test =
   (* Dummy collision function and arbitrary width *)
   let no_collision _ = false in
   let width = 100 in
-
-  assert (
-    (not (Enemy.is_shooting goomba no_collision width))
-    && (not (Enemy.is_shooting bat no_collision width))
-    && (not (Enemy.is_shooting frog no_collision width))
-    && not (Enemy.is_shooting projectile no_collision width))
+  assert_equal false
+    (Enemy.is_shooting goomba no_collision width)
+    ~printer:string_of_bool;
+  assert_equal false
+    (Enemy.is_shooting bat no_collision width)
+    ~printer:string_of_bool;
+  assert_equal false
+    (Enemy.is_shooting frog no_collision width)
+    ~printer:string_of_bool;
+  assert_equal false
+    (Enemy.is_shooting projectile no_collision width)
+    ~printer:string_of_bool
 
 (** [update_projectile_test] tests whether a projectile will die when it reaches
     above the projectile life the boolean will change. *)
@@ -794,7 +801,9 @@ let update_projectile_test =
   in
   let last_frame, last_result = List.nth results (40 + 1) in
   let life_frame, life_result = List.nth results 5 in
-  assert (last_frame = 41 && last_result = true && life_result = false)
+  assert_equal 41 last_frame ~printer:string_of_int;
+  assert_equal true last_result ~printer:string_of_bool;
+  assert_equal false life_result ~printer:string_of_bool
 
 (** [update_player_test] tests whether the invulnerability and decrement lives
     work correctly for updating the player when a collision exists. *)
@@ -807,7 +816,8 @@ let update_player_test =
   let _ = Enemy.update projectile 10 is_collision dummy_player in
   let lives_after_collision = Player.lives dummy_player in
   let is_invulnerable = Player.is_invulnerable dummy_player in
-  assert (lives_after_collision = 4 && is_invulnerable)
+  assert_equal 4 lives_after_collision ~printer:string_of_int;
+  assert_equal true is_invulnerable ~printer:string_of_bool
 
 (** [update_frog_test_jump] tests whether the frog functions correctly when
     there is a block above it, it should not be able to jump and the position
@@ -827,7 +837,7 @@ let update_frog_test_jump =
     update_results := Enemy.update frog level_width is_collision dummy_player
   done;
 
-  assert (not !update_results);
+  assert_equal false !update_results ~printer:string_of_bool;
   assert_equal (Point.init 6 5) (Enemy.pos frog) ~printer:Point.to_string
 
 (** [update_frog_test_jump_side] tests whether the frog functions correctly when
@@ -851,7 +861,7 @@ let update_frog_test_jump_side =
     update_results := Enemy.update frog level_width is_collision dummy_player
   done;
 
-  assert (not !update_results);
+  assert_equal false !update_results ~printer:string_of_bool;
   assert_equal (Point.init 5 5) (Enemy.pos frog) ~printer:Point.to_string
 
 let update_tests =
@@ -1132,7 +1142,7 @@ let dummy_player = Player.init (Point.init 0 0) 3
 let draw_level_string_player_test =
   "Player representation test" >:: fun _ ->
   let result = draw_level_string dummy_level dummy_player 3 20 10 in
-  assert (String.contains result 'P')
+  assert_equal true (String.contains result 'P') ~printer:string_of_bool
 
 (** [draw_level_string_block_test] tests whether a block is accurately displayed
     onto the screen. *)
@@ -1141,7 +1151,7 @@ let draw_level_string_block_test =
   let block = Block.init (Point.init 2 2) "B" in
   let level_with_block = Level.add_block dummy_level block in
   let result = draw_level_string level_with_block dummy_player 3 20 10 in
-  assert (String.contains result '#')
+  assert_equal true (String.contains result '#') ~printer:string_of_bool
 
 (** [draw_level_string_enemy_test] conducts 100 tests to test whether an enemy
     is accurately displayed onto the screen. *)
@@ -1150,7 +1160,7 @@ let draw_level_string_enemy_test =
   let enemy = Enemy.init (Point.init 2 2) in
   let level_with_block = Level.add_enemy dummy_level enemy in
   let result = draw_level_string level_with_block dummy_player 3 20 10 in
-  assert (String.contains result 'G')
+  assert_equal true (String.contains result 'G') ~printer:string_of_bool
 
 (** [draw_level_string_powerup_test] conducts 100 tests to test whether a
     powerup is accurately displayed onto the screen. *)
@@ -1160,7 +1170,7 @@ let draw_level_string_powerup_test =
   let dummy_player = Player.init (Point.init 0 0) 3 in
   let level_with_block = Level.add_powerup dummy_level powerup in
   let result = draw_level_string level_with_block dummy_player 1 10 10 in
-  assert (String.contains result 'S')
+  assert_equal true (String.contains result 'S') ~printer:string_of_bool
 
 (** [draw_level_string_camera_test] tests whether the camera is displayed
     correctly. *)
@@ -1170,7 +1180,7 @@ let draw_level_string_camera_test =
   let cam_pos = Point.init 5 5 in
   let cursor_pos = Point.init (-1) (-1) in
   let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
-  assert (String.contains result '+')
+  assert_equal true (String.contains result '+') ~printer:string_of_bool
 
 (** [draw_level_string_boundary_test] tests whether the boundary is displayed
     correctly. *)
@@ -1179,9 +1189,9 @@ let draw_level_string_boundary_test =
   let level_with_boundary = Level.init "../data/test/boundary.csv" in
   let dummy_player = Player.init (Point.init 0 0) 5 in
   let result = draw_level_string level_with_boundary dummy_player 1 10 10 in
-  assert (
-    String.contains result '|' && String.contains result '-'
-    && String.contains result '/')
+  assert_equal true (String.contains result '|') ~printer:string_of_bool;
+  assert_equal true (String.contains result '-') ~printer:string_of_bool;
+  assert_equal true (String.contains result '/') ~printer:string_of_bool
 
 (** [draw_level_string_cursor_test] tests whether the cursor is displayed
     correctly. *)
@@ -1191,7 +1201,7 @@ let draw_level_string_cursor_test =
   let cam_pos = Point.init 5 5 in
   let cursor_pos = Point.init 5 5 in
   let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
-  assert (String.contains result '.')
+  assert_equal true (String.contains result '.') ~printer:string_of_bool
 
 let draw_level_string_all_tests =
   [
