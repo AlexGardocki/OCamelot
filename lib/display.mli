@@ -13,16 +13,6 @@ val level_editor_string :
     area in characters is defined by [window_width] and [window_height]. [size]
     is how many characters across one block is. *)
 
-val draw_level : Level.t -> Player.t -> int -> int -> int -> unit
-(** [draw_level lvl player size window_width window_height] draws the level
-    [lvl] with player [player]. The viewable area in characters is defined by
-    [window_width] and [window_height]. [size] is how many characters across one
-    block is. *)
-
-val draw_level_editor :
-  Level.t -> Point.t -> Point.t -> int -> int -> int -> unit
-(** [draw_level_editor lvl cam_pos cursor_pos size window_width window_height]
-    draws the level editor screen with [lvl] loaded, the camera centered at
-    [cam_pos], the cursor at [cursor_pos], and the window dimensions in
-    characters as [window_height] and [window_width]. Each block is [size]
-    characters across. *)
+val player_info_string : Player.t -> string
+(** [player_info_string player] is a stylized string representation of the
+    number of lives and coins that [player] has. *)
