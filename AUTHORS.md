@@ -1,5 +1,5 @@
 Authors:
-Alex Shi (ahs285)
+Alex Hai Shi (ahs285)
 Gabriel Leung (gl527)
 Alex Gardocki (rag325)
 Tyler Yang (tey6)
@@ -12,3 +12,4 @@ Sources:
 - Consulted ChatGPT for help with testing of projectile for update_projectile_test
 - Utilized ChatGPT to help generate a baseline structure for levels
 - Consulted ChatGPT for help with the logic for enemy player collision
+- Consulted ChatGPT to create data type for is_collison in enemy
