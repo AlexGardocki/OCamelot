@@ -465,20 +465,17 @@ let expects_num =
   let open Settings in
   [ to_unit value; to_unit inc; to_unit dec ]
 
-(** [expect_num_test] tests that [Invalid_argument] is raised when a function
-    that expects a numerical setting is given a non-numerical setting. *)
-let expect_num_test =
-  let setting = Settings.switch true in
-  let raises_inv_arg f =
-    try
-      f setting;
-      false
-    with Invalid_argument _ -> true
-  in
+(** [expect_num_test func] tests that [Invalid_argument] is raised when [func]
+    is given a non-numerical setting. *)
+let expect_num_test func =
+  let switch = Settings.switch true in
   "Raises when a numerical setting is expected but not given" >:: fun _ ->
-  assert_equal true
-    (List.fold_left ( && ) true (List.map raises_inv_arg expects_num))
-    ~printer:string_of_bool
+  assert_raises (Invalid_argument "Expected numerical setting") (fun () ->
+      func switch)
+
+(** [expect_num_tests] test that [Invalid_argument] is raised when a function
+    that expects a numerical setting is given a non-numerical setting. *)
+let expect_num_tests = List.map expect_num_test expects_num
 
 (** [expects_switch] is a list of settings functions that expect a switch
     setting as input. *)
@@ -486,20 +483,22 @@ let expects_switch =
   let open Settings in
   [ to_unit is_on; to_unit turn_off; to_unit turn_on ]
 
-(** [expect_switch_test] tests that [Invalid_argument] is raised when a function
+(** [expect_switch_test func numerical] tests that [Invalid_argument] is raised
+    when [func] is given the numerical setting [numerical]. *)
+let expect_switch_test func numerical _ =
+  try
+    func numerical;
+    false
+  with Invalid_argument _ -> true
+
+(** [expect_switch_tests] test that [Invalid_argument] is raised when a function
     that expects a switch setting is given a non-switch setting. *)
-let expect_switch_test =
-  let setting = Settings.num 5 1 10 in
-  let raises_inv_arg f =
-    try
-      f setting;
-      false
-    with Invalid_argument _ -> true
-  in
-  "Raises when a switch setting is expected but not given" >:: fun _ ->
-  assert_equal true
-    (List.fold_left ( && ) true (List.map raises_inv_arg expects_switch))
-    ~printer:string_of_bool
+let expect_switch_tests =
+  List.map
+    (fun f ->
+      make_num_setting_test (expect_switch_test f)
+        "Raises when a switch setting is expected but not given")
+    expects_switch
 
 (** [reset_num_test setting (default, min_val, max_val)] tests that given a
     numerical setting [setting] with default value [default], if it is reset,
@@ -1123,12 +1122,6 @@ let powerup_stringrep_coin_test =
 
 (* ===== DISPLAY TESTS ===== *)
 
-(** [make_draw_level_string_test] makes the test to tests whether that specific
-    element player or block is within the string printed for the game. *)
-let make_draw_level_string_test level player size width height expected =
-  let result = draw_level_string level player size width height in
-  String.contains result expected
-
 (** [dummy_level] represents the level for testing. *)
 let dummy_level = Level.init "../data/test/empty.csv"
 
@@ -1334,8 +1327,7 @@ let input_qcheck_tests =
 
 (** [settings_tests] is all tests for the Setting module. *)
 let settings_tests =
-  [ expect_num_test; expect_switch_test ]
-  @ reset_switch_tests @ is_switch_tests @ not_num_tests
+  expect_num_tests @ reset_switch_tests @ is_switch_tests @ not_num_tests
 
 (** [enemy_tests] is all tests for the Enemy module. *)
 let enemy_tests = enemy_to_string_tests @ enemy_string_rep_tests @ dir_tests
@@ -1364,7 +1356,8 @@ let qcheck_tests =
        odd_inputs_tests;
        even_inputs_tests;
      ]
-    @ physics_qcheck_tests @ coin_qcheck_tests @ input_qcheck_tests)
+    @ physics_qcheck_tests @ coin_qcheck_tests @ input_qcheck_tests
+    @ expect_switch_tests)
 
 (** [tests] is all tests in the test suite to be run. *)
 let tests =
