@@ -726,53 +726,104 @@ let dir_tests =
 (**[non_cannon_shooting_test] tests whether an enemy that is not a cannon will
    not ever shoot*)
 let non_cannon_shooting_test =
-  let name = "Non-Cannon never shoots test" in
-  QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
-      let goomba = Enemy.init (Point.init 0 0) in
-      let bat = Enemy.init_bat (Point.init 1 1) in
-      let frog = Enemy.init_bat (Point.init 2 2) in
-      let projectile = Enemy.init_bat (Point.init 3 3) in
+  "Non-Cannon never shoots test" >:: fun __ ->
+  let goomba = Enemy.init (Point.init 0 0) in
+  let bat = Enemy.init_bat (Point.init 1 1) in
+  let frog = Enemy.init_bat (Point.init 2 2) in
+  let projectile = Enemy.init_bat (Point.init 3 3) in
 
-      (* Dummy collision function and arbitrary width *)
-      let no_collision _ = false in
-      let width = 100 in
+  (* Dummy collision function and arbitrary width *)
+  let no_collision _ = false in
+  let width = 100 in
 
-      (not (Enemy.is_shooting goomba no_collision width))
-      && (not (Enemy.is_shooting bat no_collision width))
-      && (not (Enemy.is_shooting frog no_collision width))
-      && not (Enemy.is_shooting projectile no_collision width))
+  assert (
+    (not (Enemy.is_shooting goomba no_collision width))
+    && (not (Enemy.is_shooting bat no_collision width))
+    && (not (Enemy.is_shooting frog no_collision width))
+    && not (Enemy.is_shooting projectile no_collision width))
 
 (**[update_projectile_test] tests whether a projectile will die when it reaches
    above the projectile life the boolean will change*)
 let update_projectile_test =
-  let name = "Projectile dies correctly when there is no collision" in
-  QCheck2.Test.make ~count:100 ~name QCheck2.Gen.unit (fun () ->
-      let pos = Point.init 0 0 in
-      let projectile = Enemy.init_projectile pos 1 in
-      let dummy_player = Player.init (Point.init 10 10) 5 in
-      let is_collision _ = false in
-      let results =
-        List.init (40 + 2) (fun i ->
-            let result = Enemy.update projectile 10 is_collision dummy_player in
-            (i, result))
-      in
-      let last_frame, last_result = List.nth results (40 + 1) in
-      let life_frame, life_result = List.nth results 35 in
-      last_frame = 41 && last_result = true && life_result = true)
+  "Projectile dies correctly when there is no collision" >:: fun _ ->
+  let projectile = Enemy.init_projectile (Point.init 0 0) 1 in
+  let dummy_player = Player.init (Point.init 10 10) 5 in
+  let is_collision _ = false in
+  let results =
+    List.init (40 + 2) (fun i ->
+        let result = Enemy.update projectile 10 is_collision dummy_player in
+        (i, result))
+  in
+  let last_frame, last_result = List.nth results (40 + 1) in
+  let life_frame, life_result = List.nth results 5 in
+  assert (last_frame = 41 && last_result = true && life_result = false)
 
 (** [update_player_test] tests whether the invulnerability and decrement lives
     work correctly for updating the player when a collision exists. *)
 let update_player_test =
-  let name = "Player lives and invulnerability test in update" in
-  QCheck2.Test.make ~count:100 ~name QCheck2.Gen.unit (fun () ->
-      let pos = Point.init 0 0 in
-      let projectile = Enemy.init_projectile pos 1 in
-      let dummy_player = Player.init pos 5 in
-      let is_collision _ = true in
-      let _ = Enemy.update projectile 10 is_collision dummy_player in
-      let lives_after_collision = Player.lives dummy_player in
-      let is_invulnerable = Player.is_invulnerable dummy_player in
-      lives_after_collision = 4 && is_invulnerable)
+  "Player lives and invulnerability test in update" >:: fun _ ->
+  let pos = Point.init 0 0 in
+  let projectile = Enemy.init_projectile pos 1 in
+  let dummy_player = Player.init pos 5 in
+  let is_collision _ = true in
+  let _ = Enemy.update projectile 10 is_collision dummy_player in
+  let lives_after_collision = Player.lives dummy_player in
+  let is_invulnerable = Player.is_invulnerable dummy_player in
+  assert (lives_after_collision = 4 && is_invulnerable)
+
+(**[update_frog_test_jump] tests whether the frog functions correctly when there
+   is a block above it, it should not be able to jump and the position should be
+   the starting position*)
+let update_frog_test_jump =
+  "Frog test jump" >:: fun _ ->
+  let dummy_player = Player.init (Point.init 0 0) 3 in
+  let level_width = 10 in
+  let is_collision pos =
+    (Point.x pos = 5 && Point.y pos = 4) || (Point.x pos = 5 && Point.y pos = 6)
+  in
+  let frog = Enemy.init_frog (Point.init 5 5) in
+  let update_results =
+    ref (Enemy.update frog level_width is_collision dummy_player)
+  in
+  for i = 2 to 15 do
+    update_results := Enemy.update frog level_width is_collision dummy_player
+  done;
+
+  assert (not !update_results);
+  assert_equal (Point.init 6 5) (Enemy.pos frog)
+
+(**[update_frog_test_jump_side] tests whether the frog functions correctly when
+   there are blocks to the left and right of it one block above, it should not
+   be able to jump and the position should be the starting position after the
+   frog falls back down*)
+let update_frog_test_jump_side =
+  "Frog test jump side" >:: fun _ ->
+  let dummy_player = Player.init (Point.init 0 0) 3 in
+  let level_width = 10 in
+  let is_collision pos =
+    (Point.x pos = 4 && Point.y pos = 4)
+    || (Point.x pos = 6 && Point.y pos = 4)
+    || (Point.x pos = 5 && Point.y pos = 6)
+  in
+  let frog = Enemy.init_frog (Point.init 5 5) in
+  let update_results =
+    ref (Enemy.update frog level_width is_collision dummy_player)
+  in
+  for i = 2 to 19 do
+    update_results := Enemy.update frog level_width is_collision dummy_player
+  done;
+
+  assert (not !update_results);
+  assert_equal (Point.init 5 5) (Enemy.pos frog)
+
+let update_tests =
+  [
+    non_cannon_shooting_test;
+    update_player_test;
+    update_projectile_test;
+    update_frog_test_jump;
+    update_frog_test_jump_side;
+  ]
 
 (** [cannon_in_box_test] tests that a cannon placed inside a 3x3 box cannot
     shoot through the box. It simulates 100 frames of game updates and checks
@@ -1269,9 +1320,6 @@ let qcheck_tests =
        powerup_stringrep_double_coins_test;
        powerup_stringrep_double_jump_test;
        powerup_stringrep_coin_test;
-       non_cannon_shooting_test;
-       update_projectile_test;
-       update_player_test;
        cannon_in_box_tests;
      ]
     @ physics_qcheck_tests @ coin_qcheck_tests @ input_qcheck_tests)
@@ -1281,6 +1329,7 @@ let tests =
   "test suite"
   >::: list_tests @ level_gen_tests @ physics_tests @ input_tests @ qcheck_tests
        @ settings_tests @ enemy_tests @ draw_level_string_all_tests
+       @ update_tests
 
 (* Run tests *)
 let _ = run_test_tt_main tests
