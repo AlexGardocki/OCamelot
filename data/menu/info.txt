@@ -2,7 +2,7 @@
 Welcome to OCamelot! Here, you play as an adventurous letter `P` making your way through a dangerous world. Your goal is to reach the end of the screen while collecting as many coins along the way as possible. But beware! Your path will not be easy. Other fearsome characters will guard your way. Avoid them to complete your journey successfully. 
  
 [CONTROLS] 
-Use `WASD` to move around and navigate the menu. Use `W` or space to jump. Press `Enter` to select. Press `Q` at any time to quit. Press `B` at any time to return to the main menu. 
+Use `WASD` to move around and navigate the menu. Use `W` or space to jump. Press `Enter` to select. Press `Q` at any time to quit. Press `B` at any time to return to the main menu. Use `Z` and `X` to zoom in or out from a level.
  
 [ENEMIES] 
 There are a number of enemies you will face on your journey. Here is a quick list: 
