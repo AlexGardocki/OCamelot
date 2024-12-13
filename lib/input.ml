@@ -7,9 +7,6 @@ type input =
   | Zoom_In
   | Zoom_Out
   | None
-      (** [input] is the type of a player's keyboard input. It may be [Jump],
-          [Left], [Right], [Quit], [Back], [Zoom_In], [Zoom_Out], or [None] if
-          no input was given. *)
 
 let last = ref (None : input)
 

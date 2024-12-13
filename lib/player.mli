@@ -12,13 +12,13 @@ val lives : t -> int
 (** [lives player] is the number of lives that [player] currently has. *)
 
 val decrement_lives : t -> unit
-(** [decrement_lives player] will decrement a players life by one. *)
+(** [decrement_lives player] decrements [player]'s lives by one. *)
 
 val increment_lives : t -> unit
-(** [increment_lives player] will increment a players life by one. *)
+(** [increment_lives player] increments [player]'s lives by one. *)
 
 val set_lives : t -> int -> unit
-(** [set_lives player lives] will add or the set more lives for the player. *)
+(** [set_lives player lives] sets [player]'s lives to [lives]. *)
 
 val pos : t -> Point.t
 (** [pos player] is the current position of [player]. *)
