@@ -22,7 +22,7 @@ title: "OCamelot"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
 git-repo: "https://github.coecis.cornell.edu/ahs285/cs3110final.git"
 # Replace the URL with your own demo video.
-demo-video-url: "https://youtu.be/vTidmS5XElE"
+demo-video-url: "https://youtu.be/4yRQ4Juwj20"
 # Write a short, attention-grabbing description of your project.
 desc: >
   Our project is a platformer game. It takes in real-time player input as the
