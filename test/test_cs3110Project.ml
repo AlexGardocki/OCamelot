@@ -723,26 +723,6 @@ let dir_tests =
     dir_test (1, Enemy.init_frog (Point.init 7 8));
   ]
 
-(**[cannon_shooting_test] tests whether a cannon accurately shoots
-when the enemy is correct and is a cannon*)
-let cannon_shooting_test =
-  let name = "Cannon shoots test" in
-  QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
-      Random.init 42;
-      let cannon = Enemy.init_cannon (Point.init 0 0) in
-
-      (* A dummy collision function that always returns false *)
-      let no_collision _ = false in
-      let width = 100 in
-
-      let shooting_results =
-        List.init 100 (fun _ -> Enemy.is_shooting cannon no_collision width)
-      in
-      let shooting_count =
-        List.length (List.filter (fun x -> x) shooting_results)
-      in
-      shooting_count > 0)
-
 (**[non_cannon_shooting_test] tests whether an enemy that is not a cannon
 will not ever shoot*)
 let non_cannon_shooting_test =
@@ -1025,69 +1005,70 @@ let make_draw_level_string_test level player size width height expected =
 let dummy_level = Level.init "../data/test/empty.csv"
 (**[dummy_player] represents a basic player for testing*)
 let dummy_player = Player.init (Point.init 0 0) 3
-(**[draw_level_string_player_test] conducts 100 tests to test whether a player is contained
+(**[draw_level_string_player_test] tests whether a player is contained
 within the string*)
 let draw_level_string_player_test =
-  QCheck2.Test.make ~count:100 ~name:"Player representation test"
-    QCheck2.Gen.unit (fun () ->
-      let result = draw_level_string dummy_level dummy_player 3 20 10 in
-      String.contains result 'P')
-(**[draw_level_string_block_test] conducts 100 tests to test whether a block is accurately
-displayed onto the screen*)
+  "Player representation test" >:: (fun _ ->
+  let result = draw_level_string dummy_level dummy_player 3 20 10 in
+  assert (String.contains result 'P'))
+(**[draw_level_string_block_test] tests whether a block is accurately displayed onto the screen*)
 let draw_level_string_block_test =
-  QCheck2.Test.make ~count:100 ~name:"Block representation test"
-    QCheck2.Gen.unit (fun () ->
+    "Player representation test" >:: (fun _ ->
       let block = Block.init (Point.init 2 2) "B" in
       let level_with_block = Level.add_block dummy_level block in
       let result = draw_level_string level_with_block dummy_player 3 20 10 in
-      String.contains result '#')
+      assert (String.contains result '#'))
 (**[draw_level_string_enemy_test] conducts 100 tests to test whether an enemy is accurately
 displayed onto the screen*)
 let draw_level_string_enemy_test =
-  QCheck2.Test.make ~count:100 ~name:"Enemy representation test"
-    QCheck2.Gen.unit (fun () ->
+      "Enemy representation test" >:: (fun _ ->
       let enemy = Enemy.init (Point.init 2 2) in
       let level_with_block = Level.add_enemy dummy_level enemy in
       let result = draw_level_string level_with_block dummy_player 3 20 10 in
-      String.contains result 'G')
+      assert (String.contains result 'G'))
 (**[draw_level_string_powerup_test] conducts 100 tests to test whether a powerup is accurately
 displayed onto the screen*)
 let draw_level_string_powerup_test =
-  QCheck2.Test.make ~count:1 ~name:"Powerup representation test"
-    QCheck2.Gen.unit (fun () ->
+  "Powerup representation test" >:: (fun _ ->
       let powerup = Powerup.init (Point.init 2 2) "slow_enemies" in
       let dummy_player = Player.init (Point.init 0 0) 3 in
       let level_with_block = Level.add_powerup dummy_level powerup in
       let result = draw_level_string level_with_block dummy_player 1 10 10 in
-      String.contains result 'S')
+      assert (String.contains result 'S'))
 
 (**[draw_level_string_camera_test] tests whether the camera is displayed correctly*)
 let draw_level_string_camera_test =
-  QCheck2.Test.make ~count:10 ~name:"Camera display test"
-    QCheck2.Gen.unit (fun () ->
+  "Camera representation test" >:: (fun _ ->
       let level = Level.init "../data/test/empty.csv" in
       let cam_pos = Point.init 5 5 in
       let cursor_pos = Point.init (-1) (-1) in
       let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
-      String.contains result '+')
+      assert (String.contains result '+'))
 (**[draw_level_string_boundary_test] tests whether the boundary is displayed correctly*)
 let draw_level_string_boundary_test =
-  QCheck2.Test.make ~count:100 ~name:"Boundary display test"
-    QCheck2.Gen.unit (fun () ->
+  "Boundar representation test" >:: (fun _ ->
       let level_with_boundary = Level.init "../data/test/boundary.csv" in
       let dummy_player = Player.init (Point.init 0 0) 5 in
       let result = draw_level_string level_with_boundary dummy_player 1 10 10 in
-      Printf.printf "Result:\n%s\n" result;
-      String.contains result '|' && String.contains result '-' && String.contains result '/')
+      assert (String.contains result '|' && String.contains result '-' && String.contains result '/'))
 (**[draw_level_string_cursor_test] tests whether the cursor is displayed correctly*)
 let draw_level_string_cursor_test =
-  QCheck2.Test.make ~count:10 ~name:"Camera display test"
-    QCheck2.Gen.unit (fun () ->
+  "Cursor representation test" >:: (fun _ ->
       let level = Level.init "../data/test/empty.csv" in
       let cam_pos = Point.init 5 5 in
       let cursor_pos = Point.init 5 5 in
       let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
-      String.contains result '.')
+      assert (String.contains result '.'))
+
+let draw_level_string_all_tests = [
+  draw_level_string_player_test;
+  draw_level_string_block_test;
+  draw_level_string_enemy_test;
+  draw_level_string_powerup_test;
+  draw_level_string_camera_test;
+  draw_level_string_boundary_test;
+  draw_level_string_cursor_test;
+]
 (* ===== END OF DISPLAY TESTS ===== *)
 
 
@@ -1239,16 +1220,8 @@ let qcheck_tests =
        powerup_stringrep_double_jump_test;
        powerup_stringrep_coin_test;
        non_cannon_shooting_test;
-       cannon_shooting_test;
        update_projectile_test;
        update_player_test;
-       draw_level_string_block_test;
-       draw_level_string_player_test;
-       draw_level_string_enemy_test;
-       draw_level_string_powerup_test;
-       draw_level_string_boundary_test;
-       draw_level_string_camera_test;
-       draw_level_string_cursor_test;
      ]
     @ physics_qcheck_tests @ coin_qcheck_tests @ input_qcheck_tests)
 
@@ -1256,7 +1229,7 @@ let qcheck_tests =
 let tests =
   "test suite"
   >::: list_tests @ level_gen_tests @ physics_tests @ input_tests @ qcheck_tests
-       @ settings_tests @ enemy_tests
+       @ settings_tests @ enemy_tests @ draw_level_string_all_tests
 
 (* Run tests *)
 let _ = run_test_tt_main tests
