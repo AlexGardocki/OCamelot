@@ -7,11 +7,11 @@ type species =
 type t = {
   pos : Point.t;
   species : species;
-  collected : bool ref;
+  mutable collected : bool;
 }
-(** AF: The record [{pos = p; species = s; collected = ref c}] represents a
-    powerup of species [s] at position [p]. If [c] is [true], then the powerup
-    has been collected. Otherwise, [c] has not been collected. *)
+(** AF: The record [{pos = p; species = s; collected = c}] represents a powerup
+    of species [s] at position [p]. If [c] is [true], then the powerup has been
+    collected. Otherwise, it has not been collected. *)
 
 (** RI: Both the x-coordinate and y-coordinate of [p] must be non-negative. *)
 
@@ -27,7 +27,7 @@ let init pos species_str =
          | "double_coins" -> Double_coins
          | "double_jump" -> Double_jump
          | _ -> failwith "Powerup.init: invalid species"));
-    collected = ref false;
+    collected = false;
   }
 
 let pos powerup = powerup.pos
@@ -48,7 +48,7 @@ let to_string powerup =
   "pos: " ^ Point.to_string powerup.pos ^ "; species: " ^ species powerup
 
 let string_rep t =
-  if !(t.collected) then " "
+  if t.collected then " "
   else
     match t.species with
     | Coin v -> string_of_int v
@@ -57,9 +57,9 @@ let string_rep t =
     | Double_jump -> "J"
 
 let collect powerup =
-  if not !(powerup.collected) then (
-    powerup.collected := true;
+  if not powerup.collected then (
+    powerup.collected <- true;
     true)
   else false
 
-let reset powerup = powerup.collected := false
+let reset powerup = powerup.collected <- false

@@ -15,7 +15,7 @@ type t = {
 
 (** RI: Both the x-coordinate and y-coordinate of [p] must be non-negative. [c],
     [x], [i], and [j] must also be non-negative. [i] is less than or equal to
-    [invulnerability_max]. *)
+    [invulnerability_max]. [j] is less than or equal to [jump_height]. *)
 
 let jump_height = 4
 let invul_max = 10
