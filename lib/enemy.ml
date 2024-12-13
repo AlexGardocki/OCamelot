@@ -82,10 +82,13 @@ let string_rep t =
 let pos t = t.pos
 let dir t = t.dir
 
+(** [can_shoot enemy is_collision level_width] is [true] if [enemy] can shoot
+    given the collision function [is_collision] and the width of the level
+    [level_width]. Otherwise, it is [false]. *)
 let can_shoot t is_collision level_width =
   if t.species <> Cannon then false
   else
-    let spawn_x = Point.x t.pos + (1 * t.dir) in
+    let spawn_x = Point.x t.pos + t.dir in
     let spawn_pos = Point.init spawn_x (Point.y t.pos) in
     spawn_x >= 0 && spawn_x < level_width && not (is_collision spawn_pos)
 

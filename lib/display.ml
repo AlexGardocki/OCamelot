@@ -116,22 +116,7 @@ let draw_level_string level player size window_width window_height =
   display_string level player_pos cam_pos (Point.init (-1) (-1)) size
     window_width window_height false
 
-let draw_level level player size window_width window_height =
-  erase Screen;
-  print_string []
-    (draw_level_string level player size window_width window_height);
-  Printf.printf "%s\n%s\n"
-    (sprintf [ Foreground Yellow ] "Lives: %s"
-       (gen_rep_string (Player.lives player) "* "))
-    (sprintf [ Foreground Yellow ] "Coins: %s"
-       (string_of_int (Player.coins player)));
-  print_newline ();
-
-  flush stdout
-
-let draw_level_editor (lvl : Level.t) (cam_pos : Point.t) (cursor_pos : Point.t)
-    size window_width window_height =
-  erase Screen;
-  print_string []
-    (level_editor_string lvl cam_pos cursor_pos size window_width window_height);
-  flush stdout
+let player_info_string player =
+  sprintf [ Foreground Yellow ] "Lives: %s\nCoins: %s"
+    (gen_rep_string (Player.lives player) "* ")
+    (string_of_int (Player.coins player))

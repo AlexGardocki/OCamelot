@@ -1,13 +1,18 @@
 d,70,35
 0,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,
+1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B
 2,,,,,B,,B,,B,,B,,,,,B,,B,,B,,B,B,B,B,B,,,,,B,,B,,B,,B,,B,,,,,B,,B,,B,,B,B,B,B,B,B,B,,B,,B,,B,,B,,B,,B,,B
-4,B,B,B,B,B,,P double_jump,,,,,,B,,,,P Slow_enemies,,,,,,,,E frog,,P 1,E bat,B,,,,,,,,P 2,,P Double_coins,,,,,,,,,,,E bat,
+3,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B
+4,B,B,B,B,B,,,,,,,,B,,,,,,,,,,,,E frog,,P 1,E bat,B,,,,,,,,P 2,,P Double_coins,,,,,,,,,,,E bat,,,,,,,,,,,,,,,,,,,,B
+5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B
 6,B,,B,,B,B,B,B,B,B,B,B,,,,,B,,,,,,,,,,,,,B,,B,,B,,B,,B,,B,,,B,,B,,B,,B,,B,,B,,B,,B,,B,B,B,B,B,B,B,B,B,B,B,B,B,,B,,B,B,B
-8,,,,,,,,,,E bat,,,,,,,,,,,E bat,E bat,,,,,P Slow_enemies,E bat,,,,,,,,,,,,,E bat,E bat,E bat,,,,,,,,,,,,
+8,,,,,,,,,,E bat,,,,,,,,,,,E bat,E bat,,,,,,E bat,,,,,,,,,,,,,E bat,E bat,E bat,,,,,,,,,,,,
 10,,,,B,,B,,B,,,,B,,B,,,,,,,B,B,B,B,B,,,,B,,,,,,,,,,,,,,,,,,,,,,,B,,B,B,B,B,B,,,,B,B,B
-12,E cannon,E goomba,,,,,,,,,,,E frog,E bat,E goomba,,,,,,,,,,,,,,,P 1,,,,,,,,,,,E bat,,,,,,,,
+11,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B
+12,E cannon,E goomba,,,,,,,,,,,E frog,E bat,E goomba,,,,,,,,,,,,,,,P 1,,,,,,,,,,,E bat,,,,,,,,,,B,,,,,,,,,,,B
+13,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,B
 14,,,,,,,,B,B,B,B,B,,,,,,,B,,,,,,,,,,,,,,,,,,,,,,,,,,,E goomba,E frog,,,,,,,B,B,B,B,B,B,B,B,B,B,B,,,,,,,,
 15,B,B,B,,B,,B,B,B,,B,,B,B,B,,B,,B,,B,B,B,B,B,,B,B,B,B,B,B,,B,,B,,B,,B,,B,,B,,B,,B,,B,,B,B,B,B,B,,B,,B,B,B,B,,B,,B,B,B,B,B,B,B,,B,B
-18,,,,,,,P double_jump,E cannon,,,,,,,,,,B,B,B,B,B,B,B,B,B,B,,,,,,,,,E bat,E frog,E goomba,E cannon,,,,,,,,,,,,,,,,,,,,,,,,,,,
+18,,,,,,,,E cannon,,,,,,,,,,B,B,B,B,B,B,B,B,B,B,,,,,,,,,E bat,E frog,E goomba,E cannon,,,,,,,,,,,,,,,,,,,,,,,,,,,
 20,,,,B,B,B,B,,,,B,B,B,,,,B,B,B,,,,B,,,,,,,,B,B,B,B,B,B,B,,,,,,,,,B,B,,,,,,,B,B,B,B,,,,,,,B,,,,,,,,B,B
 22,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B,B

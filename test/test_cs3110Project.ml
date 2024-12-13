@@ -25,6 +25,9 @@ let make_test expected actual name printer =
     floor at y = 9. It has width [40] and height [10]. *)
 let floor_lvl = Level.init "../data/test/empty_level.csv"
 
+(** [box_lvl] is a level containing a box of blocks. *)
+let box_lvl = Level.init "../data/test/box.csv"
+
 (** [to_unit f x] causes the same side effects as [f x], but it returns [unit]. *)
 let to_unit f x = ignore (f x)
 
@@ -190,9 +193,6 @@ let stationary_tests =
     stationary_test "fall while blocked" pos Input.None;
   ]
 
-(** [box_lvl] is a level containing a box of blocks. *)
-let box_lvl = Level.init "../data/test/box.csv"
-
 (** [inputs_of_ints lst] is a list of inputs based on the ints in [lst]. *)
 let inputs_of_ints =
   List.map (function
@@ -346,27 +346,36 @@ let input_times num key =
   done;
   Input.parse_input (Some key)
 
-(** [single_input_test (key, expected)] tests if the character [key] is parsed
-    into the input [expected]. *)
-let single_input_test (key, expected) =
-  "'" ^ Char.escaped key ^ "' maps to " ^ Input.to_string expected >:: fun _ ->
-  assert_equal expected (input_times 1 key) ~printer:Input.to_string
+(** [char_list_to_string lst] is a string representation of the [char]s in
+    [lst]. *)
+let char_list_to_string =
+  List.fold_left (fun acc c -> acc ^ "'" ^ Char.escaped c ^ "', ") ""
+
+(** [single_input_test (keys, expected)] tests if the characters [keys] are
+    parsed into the input [expected]. *)
+let single_input_test (keys, expected) =
+  List.map
+    (fun key ->
+      "'" ^ Char.escaped key ^ "map to " ^ Input.to_string expected >:: fun _ ->
+      assert_equal expected (input_times 1 key) ~printer:Input.to_string)
+    keys
 
 (** [mappings] is a list of characters and the corresponding inputs which they
     should map to. *)
 let mappings =
   [
-    ('w', Input.Jump);
-    (' ', Input.Jump);
-    ('a', Input.Left);
-    ('d', Input.Right);
-    ('q', Input.Quit);
-    ('h', Input.None);
-    ('b', Input.Back);
+    ([ 'w'; 'W'; ' '; 'A' ], Input.Jump);
+    ([ 'a'; 'D' ], Input.Left);
+    ([ 'd'; 'C' ], Input.Right);
+    ([ 'q'; 'Q' ], Input.Quit);
+    ([ 'h' ], Input.None);
+    ([ 'b' ], Input.Back);
+    ([ 'z'; 'Z' ], Input.Zoom_In);
+    ([ 'x'; 'X' ], Input.Zoom_Out);
   ]
 
 (** [single_input_tests] test that all mapped keys parse to the correct input. *)
-let single_input_tests = List.map single_input_test mappings
+let single_input_tests = List.flatten (List.map single_input_test mappings)
 
 (** [double_input_test key] tests if the second input is ignored when [key] is
     inputted twice. *)
@@ -374,22 +383,52 @@ let double_input_test key =
   "doubled input of '" ^ Char.escaped key ^ "' is ignored" >:: fun _ ->
   assert_equal Input.None (input_times 2 key) ~printer:Input.to_string
 
+(** [input_keys] is a list of input keys to be tested. *)
+let input_keys =
+  [
+    'w';
+    'a';
+    ' ';
+    'd';
+    'q';
+    'h';
+    'b';
+    'W';
+    'B';
+    'Z';
+    'z';
+    'X';
+    'x';
+    'Q';
+    'C';
+    'D';
+    'A';
+  ]
+
 (** [double_input_tests] test that the second input is ignored when inputted
     twice. *)
-let double_input_tests =
-  List.map double_input_test [ 'w'; 'a'; ' '; 'd'; 'q'; 'h'; 'b' ]
+let double_input_tests = List.map double_input_test input_keys
 
-(** [triple_input_test (key, expected)] tests that if [key] is inputted three
-    times, the last input should once again map to [expected]. *)
-let triple_input_test (key, expected) =
-  "tripled input of '" ^ Char.escaped key ^ "' maps to "
-  ^ Input.to_string expected
-  >:: fun _ ->
-  assert_equal expected (input_times 3 key) ~printer:Input.to_string
+(** [odd_inputs_tests] tests that if a character is inputted an odd number of
+    times in a row, the last input should once again map to its expected
+    mapping. *)
+let odd_inputs_tests =
+  QCheck2.Test.make ~count:1000 ~name:"odd number inputs maps to correct input"
+    ~print:QCheck2.Print.(triple int char Input.to_string)
+    QCheck2.Gen.(
+      let* i = int_bound 7 in
+      let mapping = List.nth mappings i in
+      triple (1 -- 50) (oneofl (fst mapping)) (pure (snd mapping)))
+    (fun (num, key, expected) -> input_times ((num * 2) + 1) key = expected)
 
-(** [triple_input_tests] test that all mapped keys parse to the correct input
-    after three inputs. *)
-let triple_input_tests = List.map triple_input_test mappings
+(** [even_inputs_tests] tests that if a character is inputted an even number of
+    times in a row, the last input should map to [Input.None]. *)
+let even_inputs_tests =
+  QCheck2.Test.make ~count:1000
+    ~name:"even number inputs is ignored on last input"
+    ~print:QCheck2.Print.(pair int char)
+    QCheck2.Gen.(pair (1 -- 50) (oneofl input_keys))
+    (fun (num, key) -> input_times (num * 2) key = Input.None)
 
 (* ===== END OF INPUT TESTS ===== *)
 
@@ -723,109 +762,139 @@ let dir_tests =
     dir_test (1, Enemy.init_frog (Point.init 7 8));
   ]
 
-(**[non_cannon_shooting_test] tests whether an enemy that is not a cannon
-will not ever shoot*)
+(** [non_cannon_shooting_test] tests whether an enemy that is not a cannon will
+    not ever shoot. *)
 let non_cannon_shooting_test =
-  let name = "Non-Cannon never shoots test" in
-  QCheck2.Test.make ~count:1000 ~name QCheck2.Gen.unit (fun () ->
-      let goomba = Enemy.init (Point.init 0 0) in
-      let bat = Enemy.init_bat (Point.init 1 1) in
-      let frog = Enemy.init_bat (Point.init 2 2) in
-      let projectile = Enemy.init_bat (Point.init 3 3) in
+  "Non-Cannon never shoots test" >:: fun __ ->
+  let goomba = Enemy.init (Point.init 0 0) in
+  let bat = Enemy.init_bat (Point.init 1 1) in
+  let frog = Enemy.init_bat (Point.init 2 2) in
+  let projectile = Enemy.init_bat (Point.init 3 3) in
 
-      (* Dummy collision function and arbitrary width *)
-      let no_collision _ = false in
-      let width = 100 in
+  (* Dummy collision function and arbitrary width *)
+  let no_collision _ = false in
+  let width = 100 in
 
-      (not (Enemy.is_shooting goomba no_collision width)) 
-      && (not (Enemy.is_shooting bat no_collision width)) 
-      && (not (Enemy.is_shooting frog no_collision width))
-      && (not (Enemy.is_shooting projectile no_collision width)))
+  assert (
+    (not (Enemy.is_shooting goomba no_collision width))
+    && (not (Enemy.is_shooting bat no_collision width))
+    && (not (Enemy.is_shooting frog no_collision width))
+    && not (Enemy.is_shooting projectile no_collision width))
 
-
-(**[update_projectile_test] tests whether a projectile will die when
-it reaches above the projectile life the boolean will change*)
+(** [update_projectile_test] tests whether a projectile will die when it reaches
+    above the projectile life the boolean will change. *)
 let update_projectile_test =
-  let name = "Projectile dies correctly when there is no collision" in
-  QCheck2.Test.make ~count:100 ~name QCheck2.Gen.unit (fun () ->
-      let pos = Point.init 0 0 in
-      let projectile = Enemy.init_projectile pos 1 in
-      let dummy_player = Player.init (Point.init 10 10) 5 in
-      let is_collision _ = false in
-      let results =
-        List.init (40 + 2) (fun i ->
-            let result = Enemy.update projectile 10 is_collision dummy_player in
-            (i, result))
-      in
-      let last_frame, last_result = List.nth results (40 + 1) in
-      let life_frame, life_result = List.nth results 35 in
-      last_frame = 41 && last_result = true && life_result = true)
-(**[update_player_test] tests whether the invulnerability and decrement
-lives work correctly for updating the player when a collision exists*)
+  "Projectile dies correctly when there is no collision" >:: fun _ ->
+  let projectile = Enemy.init_projectile (Point.init 0 0) 1 in
+  let dummy_player = Player.init (Point.init 10 10) 5 in
+  let is_collision _ = false in
+  let results =
+    List.init (40 + 2) (fun i ->
+        let result = Enemy.update projectile 10 is_collision dummy_player in
+        (i, result))
+  in
+  let last_frame, last_result = List.nth results (40 + 1) in
+  let life_frame, life_result = List.nth results 5 in
+  assert (last_frame = 41 && last_result = true && life_result = false)
+
+(** [update_player_test] tests whether the invulnerability and decrement lives
+    work correctly for updating the player when a collision exists. *)
 let update_player_test =
-  let name = "Player lives and invulnerability test in update" in
-  QCheck2.Test.make ~count:100 ~name QCheck2.Gen.unit (fun () ->
-      let pos = Point.init 0 0 in
-      let projectile = Enemy.init_projectile pos 1 in
-      let dummy_player = Player.init pos 5 in
-      let is_collision _ = true in
-      let _ = Enemy.update projectile 10 is_collision dummy_player in
-      let lives_after_collision = Player.lives dummy_player in
-      let is_invulnerable = Player.is_invulnerable dummy_player in
-      lives_after_collision = 4 && is_invulnerable)
-      
-      (** [cannon_in_box_test] tests whether a cannon placed inside a
-    3x3 box correctly prevents projectiles from spawning outside the box. 
-    Then simulates 100 frames of game updates and checks that no projectile 
-    spawns or moves outside the defined box boundaries.
-    Passes if no projectile escapes the box after 100 frames. 
-      Otherwise, the test fails.
-*)
-      let cannon_in_box_test =
-        let name = "Cannon in box test" in
-        QCheck2.Test.make ~count:1 ~name QCheck2.Gen.unit (fun () ->
-            Random.init 42;
-      
-    
-            let level = Level.empty ~w:5 ~h:5 () in
-      
-       
-            let cannon_pos = Point.init 2 2 in
-            let cannon = Enemy.init_cannon cannon_pos in
-            let level = Level.add_enemy level cannon in
-      
-            let level =
-              List.fold_left
-                (fun acc pos -> Level.add_block acc (Block.init pos "Wall"))
-                level
-                [
-                  
-                  Point.init 1 1; Point.init 2 1; Point.init 3 1;
-                  Point.init 1 3; Point.init 2 3; Point.init 3 3;
-                  Point.init 1 2;
-                  Point.init 3 2;
-                ]
-            in
- 
-            let rec simulate_frames lvl frame =
-              if frame > 100 then true
-              else (
-             
-                Level.update_enemies lvl (Player.init (Point.init 0 0) 3);
-           
-                let projectiles = List.filter (fun e -> Enemy.species e = "Projectile") (Level.get_enemies lvl) in
-                let all_inside_box =
-                  List.for_all
-                    (fun p ->
-                      let px, py = Point.to_pair (Enemy.pos p) in
-                      px >= 1 && px <= 3 && py >= 1 && py <= 3)
-                    projectiles
-                in
-          
-                if not all_inside_box then false else simulate_frames lvl (frame + 1))
-            in
-            simulate_frames level 0)
-      
+  "Player lives and invulnerability test in update" >:: fun _ ->
+  let pos = Point.init 0 0 in
+  let projectile = Enemy.init_projectile pos 1 in
+  let dummy_player = Player.init pos 5 in
+  let is_collision _ = true in
+  let _ = Enemy.update projectile 10 is_collision dummy_player in
+  let lives_after_collision = Player.lives dummy_player in
+  let is_invulnerable = Player.is_invulnerable dummy_player in
+  assert (lives_after_collision = 4 && is_invulnerable)
+
+(** [update_frog_test_jump] tests whether the frog functions correctly when
+    there is a block above it, it should not be able to jump and the position
+    should be the starting position. *)
+let update_frog_test_jump =
+  "Frog test jump" >:: fun _ ->
+  let dummy_player = Player.init (Point.init 0 0) 3 in
+  let level_width = 10 in
+  let is_collision pos =
+    (Point.x pos = 5 && Point.y pos = 4) || (Point.x pos = 5 && Point.y pos = 6)
+  in
+  let frog = Enemy.init_frog (Point.init 5 5) in
+  let update_results =
+    ref (Enemy.update frog level_width is_collision dummy_player)
+  in
+  for i = 2 to 15 do
+    update_results := Enemy.update frog level_width is_collision dummy_player
+  done;
+
+  assert (not !update_results);
+  assert_equal (Point.init 6 5) (Enemy.pos frog)
+
+(** [update_frog_test_jump_side] tests whether the frog functions correctly when
+    there are blocks to the left and right of it one block above, it should not
+    be able to jump and the position should be the starting position after the
+    frog falls back down. *)
+let update_frog_test_jump_side =
+  "Frog test jump side" >:: fun _ ->
+  let dummy_player = Player.init (Point.init 0 0) 3 in
+  let level_width = 10 in
+  let is_collision pos =
+    (Point.x pos = 4 && Point.y pos = 4)
+    || (Point.x pos = 6 && Point.y pos = 4)
+    || (Point.x pos = 5 && Point.y pos = 6)
+  in
+  let frog = Enemy.init_frog (Point.init 5 5) in
+  let update_results =
+    ref (Enemy.update frog level_width is_collision dummy_player)
+  in
+  for i = 2 to 19 do
+    update_results := Enemy.update frog level_width is_collision dummy_player
+  done;
+
+  assert (not !update_results);
+  assert_equal (Point.init 5 5) (Enemy.pos frog)
+
+let update_tests =
+  [
+    non_cannon_shooting_test;
+    update_player_test;
+    update_projectile_test;
+    update_frog_test_jump;
+    update_frog_test_jump_side;
+  ]
+
+(** [cannon_in_box_test] tests that a cannon placed inside a 3x3 box cannot
+    shoot through the box. It simulates 100 frames of game updates and checks
+    that no projectile spawns or moves outside the defined box boundaries. *)
+let cannon_in_box_test p =
+  let cannon = Enemy.init_cannon (Point.of_pair p) in
+  let level = Level.add_enemy box_lvl cannon in
+  let step_frame () =
+    Level.update_enemies level (Player.init (Point.init 0 0) 3);
+    let projectiles =
+      List.filter
+        (fun e -> Enemy.species e = "Projectile")
+        (Level.get_enemies level)
+    in
+    List.for_all
+      (fun p ->
+        let px, py = Point.to_pair (Enemy.pos p) in
+        px >= 5 && px <= 7 && py >= 5 && py <= 7)
+      projectiles
+  in
+
+  let results = List.init 100 (fun _ -> step_frame ()) in
+  List.fold_left ( && ) true results
+
+(** [cannon_in_box_tests] test that cannons cannot shoot through walls. *)
+let cannon_in_box_tests =
+  let name = "Cannon in box test" in
+  QCheck2.Test.make ~count:9 ~name
+    ~print:QCheck2.Print.(pair int int)
+    QCheck2.Gen.(pair (5 -- 7) (5 -- 7))
+    cannon_in_box_test
+
 (* ===== END OF ENEMY TESTS ===== *)
 
 (* ===== PLAYER INVULNERABILITY/LIVES/COINS TESTS ===== *)
@@ -965,7 +1034,7 @@ let make_powerup_double_coins_test (x, y) =
   Powerup.species powerup = "Double_coins"
 
 (** [powerup_initialization_double_coins_test] tests whether the initialization
-    for double jump is accurate. *)
+    for double coins is accurate. *)
 let powerup_initialization_double_coins_test =
   random_powerup_test "double coins test" make_powerup_double_coins_test
 
@@ -976,8 +1045,8 @@ let make_powerup_double_jump_test (x, y) =
   let powerup = Powerup.init pos "double_jump" in
   Powerup.species powerup = "Double_jump"
 
-(**[powerup_initialization_double_jump_test] tests whether the initialization
-   for double jump is accurate*)
+(** [powerup_initialization_double_jump_test] tests whether the initialization
+    for double jump is accurate. *)
 let powerup_initialization_double_jump_test =
   random_powerup_test "double jump test" make_powerup_double_jump_test
 
@@ -1052,82 +1121,97 @@ let powerup_stringrep_coin_test =
 (* ===== END OF POWERUPS TESTS ===== *)
 
 (* ===== DISPLAY TESTS ===== *)
-(**[make_draw_level_string_test] makes the test to tests whether that specific element
-player or block is within the string printed for the game*)
+
+(** [make_draw_level_string_test] makes the test to tests whether that specific
+    element player or block is within the string printed for the game. *)
 let make_draw_level_string_test level player size width height expected =
   let result = draw_level_string level player size width height in
   String.contains result expected
-(**[dummy_level] represents the level for testing*)
+
+(** [dummy_level] represents the level for testing. *)
 let dummy_level = Level.init "../data/test/empty.csv"
-(**[dummy_player] represents a basic player for testing*)
+
+(** [dummy_player] represents a basic player for testing. *)
 let dummy_player = Player.init (Point.init 0 0) 3
-(**[draw_level_string_player_test] tests whether a player is contained
-within the string*)
+
+(** [draw_level_string_player_test] tests whether a player is contained within
+    the string. *)
 let draw_level_string_player_test =
-  "Player representation test" >:: (fun _ ->
+  "Player representation test" >:: fun _ ->
   let result = draw_level_string dummy_level dummy_player 3 20 10 in
-  assert (String.contains result 'P'))
-(**[draw_level_string_block_test] tests whether a block is accurately displayed onto the screen*)
+  assert (String.contains result 'P')
+
+(** [draw_level_string_block_test] tests whether a block is accurately displayed
+    onto the screen. *)
 let draw_level_string_block_test =
-    "Player representation test" >:: (fun _ ->
-      let block = Block.init (Point.init 2 2) "B" in
-      let level_with_block = Level.add_block dummy_level block in
-      let result = draw_level_string level_with_block dummy_player 3 20 10 in
-      assert (String.contains result '#'))
-(**[draw_level_string_enemy_test] conducts 100 tests to test whether an enemy is accurately
-displayed onto the screen*)
+  "Player representation test" >:: fun _ ->
+  let block = Block.init (Point.init 2 2) "B" in
+  let level_with_block = Level.add_block dummy_level block in
+  let result = draw_level_string level_with_block dummy_player 3 20 10 in
+  assert (String.contains result '#')
+
+(** [draw_level_string_enemy_test] conducts 100 tests to test whether an enemy
+    is accurately displayed onto the screen. *)
 let draw_level_string_enemy_test =
-      "Enemy representation test" >:: (fun _ ->
-      let enemy = Enemy.init (Point.init 2 2) in
-      let level_with_block = Level.add_enemy dummy_level enemy in
-      let result = draw_level_string level_with_block dummy_player 3 20 10 in
-      assert (String.contains result 'G'))
-(**[draw_level_string_powerup_test] conducts 100 tests to test whether a powerup is accurately
-displayed onto the screen*)
+  "Enemy representation test" >:: fun _ ->
+  let enemy = Enemy.init (Point.init 2 2) in
+  let level_with_block = Level.add_enemy dummy_level enemy in
+  let result = draw_level_string level_with_block dummy_player 3 20 10 in
+  assert (String.contains result 'G')
+
+(** [draw_level_string_powerup_test] conducts 100 tests to test whether a
+    powerup is accurately displayed onto the screen. *)
 let draw_level_string_powerup_test =
-  "Powerup representation test" >:: (fun _ ->
-      let powerup = Powerup.init (Point.init 2 2) "slow_enemies" in
-      let dummy_player = Player.init (Point.init 0 0) 3 in
-      let level_with_block = Level.add_powerup dummy_level powerup in
-      let result = draw_level_string level_with_block dummy_player 1 10 10 in
-      assert (String.contains result 'S'))
+  "Powerup representation test" >:: fun _ ->
+  let powerup = Powerup.init (Point.init 2 2) "slow_enemies" in
+  let dummy_player = Player.init (Point.init 0 0) 3 in
+  let level_with_block = Level.add_powerup dummy_level powerup in
+  let result = draw_level_string level_with_block dummy_player 1 10 10 in
+  assert (String.contains result 'S')
 
-(**[draw_level_string_camera_test] tests whether the camera is displayed correctly*)
+(** [draw_level_string_camera_test] tests whether the camera is displayed
+    correctly. *)
 let draw_level_string_camera_test =
-  "Camera representation test" >:: (fun _ ->
-      let level = Level.init "../data/test/empty.csv" in
-      let cam_pos = Point.init 5 5 in
-      let cursor_pos = Point.init (-1) (-1) in
-      let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
-      assert (String.contains result '+'))
-(**[draw_level_string_boundary_test] tests whether the boundary is displayed correctly*)
+  "Camera representation test" >:: fun _ ->
+  let level = Level.init "../data/test/empty.csv" in
+  let cam_pos = Point.init 5 5 in
+  let cursor_pos = Point.init (-1) (-1) in
+  let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
+  assert (String.contains result '+')
+
+(** [draw_level_string_boundary_test] tests whether the boundary is displayed
+    correctly. *)
 let draw_level_string_boundary_test =
-  "Boundar representation test" >:: (fun _ ->
-      let level_with_boundary = Level.init "../data/test/boundary.csv" in
-      let dummy_player = Player.init (Point.init 0 0) 5 in
-      let result = draw_level_string level_with_boundary dummy_player 1 10 10 in
-      assert (String.contains result '|' && String.contains result '-' && String.contains result '/'))
-(**[draw_level_string_cursor_test] tests whether the cursor is displayed correctly*)
+  "Boundar representation test" >:: fun _ ->
+  let level_with_boundary = Level.init "../data/test/boundary.csv" in
+  let dummy_player = Player.init (Point.init 0 0) 5 in
+  let result = draw_level_string level_with_boundary dummy_player 1 10 10 in
+  assert (
+    String.contains result '|' && String.contains result '-'
+    && String.contains result '/')
+
+(** [draw_level_string_cursor_test] tests whether the cursor is displayed
+    correctly. *)
 let draw_level_string_cursor_test =
-  "Cursor representation test" >:: (fun _ ->
-      let level = Level.init "../data/test/empty.csv" in
-      let cam_pos = Point.init 5 5 in
-      let cursor_pos = Point.init 5 5 in
-      let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
-      assert (String.contains result '.'))
+  "Cursor representation test" >:: fun _ ->
+  let level = Level.init "../data/test/empty.csv" in
+  let cam_pos = Point.init 5 5 in
+  let cursor_pos = Point.init 5 5 in
+  let result = level_editor_string level cam_pos cursor_pos 10 10 10 in
+  assert (String.contains result '.')
 
-let draw_level_string_all_tests = [
-  draw_level_string_player_test;
-  draw_level_string_block_test;
-  draw_level_string_enemy_test;
-  draw_level_string_powerup_test;
-  draw_level_string_camera_test;
-  draw_level_string_boundary_test;
-  draw_level_string_cursor_test;
-]
+let draw_level_string_all_tests =
+  [
+    draw_level_string_player_test;
+    draw_level_string_block_test;
+    draw_level_string_enemy_test;
+    draw_level_string_powerup_test;
+    draw_level_string_camera_test;
+    draw_level_string_boundary_test;
+    draw_level_string_cursor_test;
+  ]
+
 (* ===== END OF DISPLAY TESTS ===== *)
-
-
 
 (** [list_tests] is all tests on the list generating functions of the Level
     module. *)
@@ -1235,7 +1319,7 @@ let coin_qcheck_tests =
   ]
 
 (** [input_tests] is all tests for the Input module. *)
-let input_tests = single_input_tests @ double_input_tests @ triple_input_tests
+let input_tests = single_input_tests @ double_input_tests
 
 (** [input_qcheck_tests] is all qcheck tests for the Input module. *)
 let input_qcheck_tests =
@@ -1275,10 +1359,9 @@ let qcheck_tests =
        powerup_stringrep_double_coins_test;
        powerup_stringrep_double_jump_test;
        powerup_stringrep_coin_test;
-       non_cannon_shooting_test;
-       update_projectile_test;
-       update_player_test;
-       cannon_in_box_test;
+       cannon_in_box_tests;
+       odd_inputs_tests;
+       even_inputs_tests;
      ]
     @ physics_qcheck_tests @ coin_qcheck_tests @ input_qcheck_tests)
 
@@ -1287,6 +1370,7 @@ let tests =
   "test suite"
   >::: list_tests @ level_gen_tests @ physics_tests @ input_tests @ qcheck_tests
        @ settings_tests @ enemy_tests @ draw_level_string_all_tests
+       @ update_tests
 
 (* Run tests *)
 let _ = run_test_tt_main tests

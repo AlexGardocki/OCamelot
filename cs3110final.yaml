@@ -27,6 +27,10 @@ demo-video-url: "https://youtu.be/ww85EJpStO8"
 desc: >
   Our project is a platformer game. It takes in real-time player input as the
   player attempts to avoid computer-controlled enemies. It currently supports
-  a terminal-based display and a frame counter, as well as a simple, mostly
-  empty default level. Physics, enemy interactions, additional levels, and
-  more, coming soon!
+  a terminal-based display and a frame counter, as well as six levels with
+  increasing difficulty. Our platformer incorporates jump physics, enemy
+  interaction, and powerups. The enemies that exist within our project are 
+  goombas, bats, cannons, and frogs. Some enemies are killable while others 
+  are not, so be careful how you deal with each enemy! Our project also displays
+  a selection menu to set your settings such as lives, narration, and block size.
+  Additionally, we have added a level editor so you can customize your own levels.

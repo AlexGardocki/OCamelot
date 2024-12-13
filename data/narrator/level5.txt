@@ -1,2 +1,4 @@
-[LEVEL 5]
-Placeholder text
+[LEVEL 5] 
+Choose your own adventure. 
+The evil camels have made this level have multiple solutions. 
+Can you find the best one? 
